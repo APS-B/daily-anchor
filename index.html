@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Daily Anchor" />
+  <title>Daily Anchor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'SF Pro Text', 'Segoe UI', 'Roboto', 'sans-serif']
+          },
+          colors: {
+            anchor: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+      overflow-x: hidden;
+    }
+
+    /* Swipe-to-delete isolation: red action stays hidden unless row is actively swiping or open */
+    .swipe-shell {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+    }
+
+    .swipe-action {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 88px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #ef4444;
+      color: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 1;
+      border: none;
+    }
+
+    .swipe-shell.is-swiping .swipe-action,
+    .swipe-shell.is-open .swipe-action {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .swipe-content {
+      position: relative;
+      z-index: 2;
+      transform: translateX(0px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: pan-y;
+      will-change: transform;
+    }
+
+    .swipe-shell.is-swiping .swipe-content {
+      transition: none;
+    }
+
+    .drag-handle {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .dragging-row {
+      opacity: 0.88;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
+      z-index: 30;
+    }
+
+    .drop-target-top {
+      box-shadow: inset 0 3px 0 #0d9488;
+    }
+
+    .drop-target-bottom {
+      box-shadow: inset 0 -3px 0 #0d9488;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-black text-slate-900 dark:text-slate-100 antialiased">
+  <div id="app" class="max-w-xl mx-auto px-4 pt-5">
+    <!-- Header -->
+    <header class="mb-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Daily Anchor</h1>
+          <p id="date-label" class="text-sm font-medium text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="low-energy-btn"
+            type="button"
+            onclick="toggleLowEnergyMode()"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition"
+          >
+            Low-Energy: OFF
+          </button>
+          <button
+            type="button"
+            onclick="openAddModal()"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-anchor-600 hover:bg-anchor-700 text-white shadow-sm transition"
+          >
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress summary -->
+      <div class="mt-3.5 bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+        <div class="flex items-center justify-between text-xs font-semibold mb-2">
+          <span id="progress-text" class="text-slate-700 dark:text-slate-200">0 / 0 completed</span>
+          <span id="reset-status" class="text-anchor-700 dark:text-anchor-300">Auto-reset active</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div id="progress-bar" class="h-full bg-anchor-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Low-Energy Mode Control Bar (shown when Low-Energy Mode is ON) -->
+      <div
+        id="low-energy-bar"
+        class="hidden mt-3 bg-teal-50/90 dark:bg-teal-950/35 border border-teal-200/80 dark:border-teal-800/70 rounded-2xl p-3 transition-all"
+      >
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+            Low-Energy Mode
+          </p>
+          <span
+            id="low-energy-count-badge"
+            class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-600 text-white"
+          >
+            3 feasible
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-teal-200/60 dark:border-teal-900/60">
+          <button
+            id="le-tab-show"
+            type="button"
+            onclick="setLowEnergyPickMode(false)"
+            class="py-1.5 px-2 rounded-lg text-xs font-semibold transition"
+          >
+            Show Feasible Only
+          </button>
+          <button
+            id="le-tab-pick"
+            type="button"
+            onclick="setLowEnergyPickMode(true)"
+            class="py-1.5 px-2 rounded-lg text-xs font-semibold transition"
+          >
+            Pick Feasible Items
+          </button>
+        </div>
+        <p id="le-bar-hint" class="mt-2 text-[11px] text-teal-800/80 dark:text-teal-200/80">
+          Showing only reminders marked Low-E.
+        </p>
+      </div>
+    </header>
+
+    <!-- 12,000-Step Tracker Card -->
+    <section class="mb-4 bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-sm border border-slate-200/70 dark:border-slate-800">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-anchor-700 dark:text-anchor-300">Daily Steps Goal</p>
+          <p class="text-lg font-bold"><span id="steps-count">0</span> <span class="text-xs font-medium text-slate-400">/ 12,000</span></p>
+        </div>
+        <button
+          type="button"
+          onclick="openWatchModal()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+        >
+          Sync Watch
+        </button>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-3">
+        <div id="steps-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <button type="button" onclick="adjustSteps(-1000)" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">-1k</button>
+        <button type="button" onclick="adjustSteps(1000)" class="py-2 rounded-xl text-xs font-semibold bg-anchor-50 dark:bg-anchor-900/30 text-anchor-700 dark:text-anchor-300 hover:bg-anchor-100 transition">+1k</button>
+        <button type="button" onclick="adjustSteps(2000)" class="py-2 rounded-xl text-xs font-semibold bg-anchor-600 text-white hover:bg-anchor-700 transition">+2k</button>
+        <button type="button" onclick="setSteps(0)" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Reset</button>
+      </div>
+    </section>
+
+    <!-- Utility Actions -->
+    <section class="mb-5 flex flex-wrap gap-2">
+      <button
+        type="button"
+        onclick="exportICS()"
+        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-slate-800 hover:border-anchor-500 transition"
+      >
+        Export .ics Reminders
+      </button>
+      <button
+        type="button"
+        onclick="openInstallModal()"
+        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-slate-800 hover:border-anchor-500 transition"
+      >
+        Add to Home Screen
+      </button>
+    </section>
+
+    <!-- Categories & Reminders -->
+    <main id="categories-container" class="space-y-5"></main>
+  </div>
+
+  <!-- Toast Banner -->
+  <div
+    id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+  ></div>
+
+  <!-- Add / Edit Anchor Modal -->
+  <div id="anchor-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="anchor-modal-title" class="text-lg font-bold">Edit Anchor</h2>
+        <button type="button" onclick="closeAnchorModal()" class="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">Done</button>
+      </div>
+      <form id="anchor-form" onsubmit="saveAnchorForm(event)" class="space-y-3.5">
+        <input type="hidden" id="anchor-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Title</label>
+          <input id="anchor-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Description / Notes</label>
+          <textarea id="anchor-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-anchor-500"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Category</label>
+            <select id="anchor-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500">
+              <option value="Morning">Morning</option>
+              <option value="Midday & Afternoon">Midday & Afternoon</option>
+              <option value="Movement, Training & Recovery">Movement, Training & Recovery</option>
+              <option value="Evening & Sleep">Evening & Sleep</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Reminder Time</label>
+            <input id="anchor-time" type="time" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500" />
+          </div>
+        </div>
+        <label class="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+          <span class="text-sm font-medium">Include in Low-Energy Mode</span>
+          <input id="anchor-core" type="checkbox" class="w-4 h-4 accent-teal-600" />
+        </label>
+        <div class="flex items-center gap-2 pt-2">
+          <button id="anchor-delete-btn" type="button" onclick="deleteFromModal()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition">
+            Delete
+          </button>
+          <button type="button" onclick="closeAnchorModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 transition">
+            Cancel
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-anchor-600 hover:bg-anchor-700 text-white transition">
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- iOS-style Delete Confirmation Modal -->
+  <div id="delete-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-6 z-50">
+    <div class="w-full max-w-xs bg-white dark:bg-[#1C1C1E] rounded-3xl overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-800 text-center">
+      <div class="p-5">
+        <h3 class="text-base font-bold mb-1">Delete Reminder?</h3>
+        <p id="delete-modal-label" class="text-xs text-slate-500 dark:text-slate-400">This will remove the anchor from your list.</p>
+      </div>
+      <div class="grid grid-cols-2 border-t border-slate-200 dark:border-slate-800 divide-x divide-slate-200 dark:divide-slate-800">
+        <button type="button" onclick="cancelDeleteModal()" class="py-3 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+          Cancel
+        </button>
+        <button type="button" onclick="confirmDeleteModal()" class="py-3 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync Watch Modal -->
+  <div id="watch-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold">Sync Watch Steps</h2>
+        <button type="button" onclick="closeWatchModal()" class="text-sm font-semibold text-slate-500">Close</button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Enter steps from Apple Health / Watch</label>
+        <div class="flex gap-2">
+          <input id="watch-steps-input" type="number" min="0" max="100000" step="100" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-anchor-500" />
+          <button type="button" onclick="applyWatchSteps()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-anchor-600 text-white hover:bg-anchor-700 transition">Apply</button>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+        <p class="font-bold text-slate-800 dark:text-white">iOS Shortcuts Auto-Sync (?steps=XXXX)</p>
+        <p>1. Open Shortcuts &rarr; Automation &rarr; Apple Health Steps.</p>
+        <p>2. Add <strong>Open URL</strong> pointing to this app with <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700">?steps=</code> followed by your step count.</p>
+        <p>3. Daily Anchor automatically reads and saves the step count on load.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add to Home Screen Modal -->
+  <div id="install-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold">Add to Home Screen</h2>
+        <button type="button" onclick="closeInstallModal()" class="text-sm font-semibold text-slate-500">Close</button>
+      </div>
+      <ol class="list-decimal list-inside text-sm text-slate-600 dark:text-slate-300 space-y-2">
+        <li>Open <strong>daily_anchor.html</strong> in Safari on your iPhone.</li>
+        <li>Tap the <strong>Share</strong> button (square with up arrow).</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> to launch Daily Anchor full-screen.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'daily_anchor_state_v3';
+    const CATEGORIES = [
+      'Morning',
+      'Midday & Afternoon',
+      'Movement, Training & Recovery',
+      'Evening & Sleep'
+    ];
+
+    const DEFAULT_ITEMS = [
+      // Morning (3)
+      { id: 'm1', title: 'Drink one glass of water', description: 'Before coffee or meds—keep a cup by the bed.', category: 'Morning', time: '07:00', core: true, checked: false },
+      { id: 'm2', title: 'Get 5–10 min of sunlight in your face', description: 'Outside is best, even if it is cloudy.', category: 'Morning', time: '07:15', core: true, checked: false },
+      { id: 'm3', title: 'Eat something with protein', description: 'Low-effort counts: yogurt, eggs, cheese toast, or a shake.', category: 'Morning', time: '07:45', core: false, checked: false },
+
+      // Midday & Afternoon (3)
+      { id: 'a1', title: 'No coffee or caffeine after 12:00', description: 'Switch to water, herbal tea, or decaf.', category: 'Midday & Afternoon', time: '12:00', core: false, checked: false },
+      { id: 'a2', title: 'One 5-minute movement reset', description: 'A quick walk, stretching, or pacing while on a call.', category: 'Midday & Afternoon', time: '15:00', core: false, checked: false },
+      { id: 'a3', title: 'Brain-dump 1–2 loose thoughts', description: 'Write down anything nagging at you so it leaves your head.', category: 'Midday & Afternoon', time: '16:30', core: false, checked: false },
+
+      // Movement, Training & Recovery (9)
+      { id: 't1', title: 'Stay hydrated across the day', description: 'Refill a big bottle at breakfast, lunch, and pre-WOD.', category: 'Movement, Training & Recovery', time: '10:30', core: false, checked: false },
+      { id: 't2', title: 'Electrolytes with water (1x/day)', description: 'Helps prevent afternoon headaches during heavy training and meds.', category: 'Movement, Training & Recovery', time: '13:30', core: false, checked: false },
+      { id: 't3', title: 'Walk toward 12,000 steps', description: 'Stack short loops onto errands or post-meal walks.', category: 'Movement, Training & Recovery', time: '17:00', core: false, checked: false },
+      { id: 't4', title: 'Run slot (2x/week: distance or sprints)', description: 'One time/distance run and one sprints/sets session per week.', category: 'Movement, Training & Recovery', time: '17:30', core: false, checked: false },
+      { id: 't5', title: 'CrossFit Open prep session', description: 'Cap intensity early if your elbow flares up.', category: 'Movement, Training & Recovery', time: '18:00', core: false, checked: false },
+      { id: 't6', title: 'Quick post-training protein/carb snack', description: 'Even a banana + shake counts before dinner.', category: 'Movement, Training & Recovery', time: '19:15', core: false, checked: false },
+      { id: 't7', title: '2-minute forearm/wrist stretch', description: 'Gentle eccentric wrist stretches paired with elbow recovery.', category: 'Movement, Training & Recovery', time: '19:30', core: false, checked: false },
+      { id: 't8', title: 'Apply elbow tendinitis ointment', description: 'Pair with post-shower or before your 22:30 shutdown.', category: 'Movement, Training & Recovery', time: '20:30', core: false, checked: false },
+      { id: 't9', title: 'One "Zero-Guilt" rest/deload check', description: 'Take a true recovery day (walking + ointment + sleep) when needed.', category: 'Movement, Training & Recovery', time: '21:00', core: false, checked: false },
+
+      // Evening & Sleep (8)
+      { id: 'e1', title: 'Dim overhead lights 1 hour before bed', description: 'Switch to warm lamps around 21:30.', category: 'Evening & Sleep', time: '21:30', core: false, checked: false },
+      { id: 'e2', title: 'Phone on Grayscale at 21:30', description: 'Reduces doomscrolling pull before shutdown.', category: 'Evening & Sleep', time: '21:30', core: false, checked: false },
+      { id: 'e3', title: 'Charge phone across the room', description: 'Keep it out of arm reach overnight.', category: 'Evening & Sleep', time: '22:00', core: false, checked: false },
+      { id: 'e4', title: 'Set out tomorrow\'s gear at 22:10', description: 'Lay out running shoes, CrossFit bag, or step-walk shoes.', category: 'Evening & Sleep', time: '22:10', core: false, checked: false },
+      { id: 'e5', title: '5-minute "Closing Shift"', description: 'Trigger spots: kitchen sink, sofa, clothes hoist.', category: 'Evening & Sleep', time: '22:12', core: false, checked: false },
+      { id: 'e6', title: 'Brush teeth', description: 'Non-negotiable sleep condition.', category: 'Evening & Sleep', time: '22:15', core: false, checked: false },
+      { id: 'e7', title: 'Remove watch from wrist', description: 'Non-negotiable sleep condition.', category: 'Evening & Sleep', time: '22:20', core: false, checked: false },
+      { id: 'e8', title: 'Shut down screens at 22:30', description: 'Lights out / wind-down alarm.', category: 'Evening & Sleep', time: '22:30', core: true, checked: false }
+    ];
+
+    function getLocalDateStr(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function safeReadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_err) {
+        return null;
+      }
+    }
+
+    function safeWriteStorage(value) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      } catch (_err) {
+        // Ignore storage quota / private mode errors
+      }
+    }
+
+    function createInitialState() {
+      const today = getLocalDateStr();
+      const saved = safeReadStorage();
+      let state;
+
+      if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
+        state = {
+          lastDate: saved.lastDate || today,
+          lowEnergyMode: Boolean(saved.lowEnergyMode),
+          lowEnergyPickMode: false,
+          steps: Number.isFinite(Number(saved.steps)) ? Number(saved.steps) : 0,
+          items: saved.items.map(item => ({
+            id: String(item.id),
+            title: String(item.title || ''),
+            description: String(item.description || ''),
+            category: CATEGORIES.includes(item.category) ? item.category : 'Morning',
+            time: String(item.time || ''),
+            core: Boolean(item.lowEnergy !== undefined ? item.lowEnergy : item.core),
+            lowEnergy: Boolean(item.lowEnergy !== undefined ? item.lowEnergy : item.core),
+            checked: Boolean(item.checked)
+          }))
+        };
+      } else {
+        state = {
+          lastDate: today,
+          lowEnergyMode: false,
+          lowEnergyPickMode: false,
+          steps: 0,
+          items: DEFAULT_ITEMS.map(item => ({
+            ...item,
+            lowEnergy: Boolean(item.core)
+          }))
+        };
+      }
+
+      if (state.lastDate !== today) {
+        state.items = state.items.map(item => ({ ...item, checked: false }));
+        state.steps = 0;
+        state.lastDate = today;
+        state._didResetToday = true;
+      }
+
+      // Sync ?steps=XXXX from iOS Shortcut URL if present
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlSteps = params.get('steps');
+        if (urlSteps !== null && /^\d+$/.test(urlSteps.trim())) {
+          state.steps = Math.min(100000, parseInt(urlSteps.trim(), 10));
+          state._syncedFromUrl = true;
+        }
+      } catch (_err) {}
+
+      safeWriteStorage({
+        lastDate: state.lastDate,
+        lowEnergyMode: state.lowEnergyMode,
+        steps: state.steps,
+        items: state.items
+      });
+
+      return state;
+    }
+
+    let state = createInitialState();
+    let openSwipeShell = null;
+    let pendingDeleteId = null;
+    let activeDrag = null;
+    let toastTimer = null;
+
+    function persistState() {
+      safeWriteStorage({
+        lastDate: state.lastDate,
+        lowEnergyMode: state.lowEnergyMode,
+        steps: state.steps,
+        items: state.items
+      });
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function closeOpenSwipe(exceptShell = null) {
+      if (openSwipeShell && openSwipeShell !== exceptShell) {
+        const content = openSwipeShell.querySelector('.swipe-content');
+        openSwipeShell.classList.remove('is-open', 'is-swiping');
+        if (content) content.style.transform = 'translateX(0px)';
+        openSwipeShell = null;
+      }
+    }
+
+    function checkMidnightReset() {
+      const today = getLocalDateStr();
+      if (state.lastDate !== today) {
+        state.items = state.items.map(item => ({ ...item, checked: false }));
+        state.steps = 0;
+        state.lastDate = today;
+        persistState();
+        renderAll();
+        showToast('Fresh day: checkmarks & steps reset');
+      }
+    }
+
+    function isItemLowEnergy(item) {
+      return Boolean(item.lowEnergy !== undefined ? item.lowEnergy : item.core);
+    }
+
+    function renderHeaderAndSteps() {
+      const now = new Date();
+      const dateEl = document.getElementById('date-label');
+      if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString(undefined, {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      const lowBtn = document.getElementById('low-energy-btn');
+      if (lowBtn) {
+        lowBtn.textContent = state.lowEnergyMode ? 'Low-Energy: ON' : 'Low-Energy: OFF';
+        lowBtn.className = state.lowEnergyMode
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-anchor-600 text-white shadow-sm transition'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1C1E] transition';
+      }
+
+      const feasibleCount = state.items.filter(isItemLowEnergy).length;
+      const leBar = document.getElementById('low-energy-bar');
+      const leBadge = document.getElementById('low-energy-count-badge');
+      const leTabShow = document.getElementById('le-tab-show');
+      const leTabPick = document.getElementById('le-tab-pick');
+      const leHint = document.getElementById('le-bar-hint');
+
+      if (leBar) {
+        if (state.lowEnergyMode) {
+          leBar.classList.remove('hidden');
+        } else {
+          leBar.classList.add('hidden');
+        }
+      }
+
+      if (leBadge) {
+        leBadge.textContent = `${feasibleCount} feasible`;
+      }
+
+      if (leTabShow && leTabPick) {
+        const activeClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-anchor-600 text-white shadow-sm transition';
+        const inactiveClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        leTabShow.className = state.lowEnergyPickMode ? inactiveClass : activeClass;
+        leTabPick.className = state.lowEnergyPickMode ? activeClass : inactiveClass;
+      }
+
+      if (leHint) {
+        leHint.textContent = state.lowEnergyPickMode
+          ? 'Tap any Low-E pill below to choose what stays on your low-energy list.'
+          : 'Showing only reminders you marked Low-E feasible.';
+      }
+
+      const filterOnlyFeasible = state.lowEnergyMode && !state.lowEnergyPickMode;
+      const visibleItems = filterOnlyFeasible ? state.items.filter(isItemLowEnergy) : state.items;
+      const doneCount = visibleItems.filter(i => i.checked).length;
+      const totalCount = visibleItems.length;
+      const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      const progressText = document.getElementById('progress-text');
+      const progressBar = document.getElementById('progress-bar');
+      if (progressText) progressText.textContent = `${doneCount} / ${totalCount} completed (${pct}%)`;
+      if (progressBar) progressBar.style.width = `${pct}%`;
+
+      const steps = Math.max(0, Number(state.steps) || 0);
+      const stepPct = Math.min(100, Math.round((steps / 12000) * 100));
+      const stepsCount = document.getElementById('steps-count');
+      const stepsBar = document.getElementById('steps-bar');
+      if (stepsCount) stepsCount.textContent = steps.toLocaleString();
+      if (stepsBar) stepsBar.style.width = `${stepPct}%`;
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categories-container');
+      if (!container) return;
+
+      openSwipeShell = null;
+      const filterOnlyFeasible = state.lowEnergyMode && !state.lowEnergyPickMode;
+
+      const html = CATEGORIES.map(category => {
+        const catItems = state.items.filter(item => {
+          if (item.category !== category) return false;
+          if (filterOnlyFeasible) return isItemLowEnergy(item);
+          return true;
+        });
+
+        if (catItems.length === 0) return '';
+
+        const rowsHtml = catItems.map(item => {
+          const safeId = escapeAttr(item.id);
+          const isLowE = isItemLowEnergy(item);
+          const lowEPillClass = isLowE
+            ? 'bg-anchor-600 text-white border border-anchor-600 shadow-xs'
+            : (state.lowEnergyPickMode
+                ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-2 border-dashed border-anchor-400/80 dark:border-anchor-600/80'
+                : 'bg-transparent text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 hover:border-anchor-400 hover:text-anchor-600');
+
+          return `
+            <div class="swipe-shell bg-white dark:bg-[#1C1C1E] border border-slate-200/75 dark:border-slate-800" data-id="${safeId}" data-category="${escapeAttr(category)}">
+              <button
+                type="button"
+                class="swipe-action"
+                onclick="openDeleteModal('${safeId}')"
+                aria-label="Delete ${escapeAttr(item.title)}"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+                <span class="text-[11px] font-bold">Delete</span>
+              </button>
+
+              <div class="swipe-content bg-white dark:bg-[#1C1C1E] px-3.5 py-3">
+                <div class="flex items-start gap-2.5">
+                  <button
+                    type="button"
+                    class="check-btn mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
+                      item.checked
+                        ? 'bg-anchor-600 border-anchor-600 text-white'
+                        : 'border-slate-300 dark:border-slate-600'
+                    }"
+                    onclick="toggleChecked('${safeId}')"
+                    aria-label="Toggle ${escapeAttr(item.title)}"
+                  >
+                    ${item.checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                  </button>
+
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        class="text-left text-sm font-semibold leading-snug ${
+                          item.checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'
+                        }"
+                        onclick="toggleChecked('${safeId}')"
+                      >
+                        ${escapeHtml(item.title)}
+                      </button>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          class="low-e-btn text-[10px] font-bold px-2 py-0.5 rounded-full transition ${lowEPillClass}"
+                          onclick="event.stopPropagation(); toggleItemLowEnergy('${safeId}')"
+                          aria-pressed="${isLowE ? 'true' : 'false'}"
+                          aria-label="Toggle Low-Energy feasible for ${escapeAttr(item.title)}"
+                        >
+                          Low-E
+                        </button>
+                        ${item.time ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-anchor-50 dark:bg-anchor-900/30 text-anchor-700 dark:text-anchor-300">${escapeHtml(item.time)}</span>` : ''}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="edit-btn mt-1 block w-full text-left text-xs leading-snug whitespace-pre-line ${
+                        item.description ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400 italic'
+                      }"
+                      onclick="openEditModal('${safeId}')"
+                    >
+                      ${escapeHtml(item.description || 'Tap to add details...')}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="drag-handle px-1.5 py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-bold leading-none shrink-0"
+                    data-id="${safeId}"
+                    data-category="${escapeAttr(category)}"
+                    aria-label="Reorder ${escapeAttr(item.title)}"
+                  >
+                    ⋮⋮
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="category-section" data-category="${escapeAttr(category)}">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 px-1">
+              ${escapeHtml(category)}
+            </h2>
+            <div class="space-y-2.5">${rowsHtml}</div>
+          </section>
+        `;
+      }).join('');
+
+      if (!html && filterOnlyFeasible) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 text-center border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+            <p class="text-base font-bold text-slate-900 dark:text-white">No Low-Energy anchors picked yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+              Pick the reminders that feel doable on a low-energy day, or restore your core 3 (water, sunlight, 22:30 shutdown).
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onclick="setLowEnergyPickMode(true)"
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-anchor-600 hover:bg-anchor-700 text-white transition"
+              >
+                Pick Feasible Items
+              </button>
+              <button
+                type="button"
+                onclick="resetCoreLowEnergy()"
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+              >
+                Reset Core 3
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = html || `
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 text-center text-sm text-slate-500">
+          No anchors match the current filter.
+        </div>
+      `;
+
+      bindSwipeGestures();
+      bindDragReorder();
+    }
+
+    function bindSwipeGestures() {
+      const OPEN_X = -88;
+      const MAX_X = -120;
+
+      document.querySelectorAll('.swipe-shell').forEach(shell => {
+        const content = shell.querySelector('.swipe-content');
+        if (!content) return;
+
+        let startX = 0;
+        let startY = 0;
+        let baseX = 0;
+        let currentX = 0;
+        let locked = null; // null | 'horizontal' | 'vertical'
+
+        content.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          if (e.target.closest('.drag-handle, .check-btn, .edit-btn, .low-e-btn')) return;
+
+          const wasOpen = shell.classList.contains('is-open');
+          closeOpenSwipe(wasOpen ? shell : null);
+
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          baseX = wasOpen ? OPEN_X : 0;
+          currentX = baseX;
+          locked = null;
+        }, { passive: true });
+
+        content.addEventListener('touchmove', e => {
+          if (e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+
+          if (!locked) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+              locked = 'vertical';
+              return;
+            }
+            if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4 && dx < 0) {
+              locked = 'horizontal';
+              shell.classList.remove('is-open');
+              shell.classList.add('is-swiping');
+            } else {
+              return;
+            }
+          }
+
+          if (locked !== 'horizontal') return;
+          if (e.cancelable) e.preventDefault();
+
+          const raw = baseX + dx;
+          if (raw >= 0) {
+            currentX = 0;
+          } else if (raw >= MAX_X) {
+            currentX = raw;
+          } else {
+            currentX = MAX_X + (raw - MAX_X) * 0.25;
+          }
+          content.style.transform = `translateX(${currentX}px)`;
+        }, { passive: false });
+
+        const finishSwipe = () => {
+          if (locked !== 'horizontal') {
+            locked = null;
+            return;
+          }
+          locked = null;
+          shell.classList.remove('is-swiping');
+
+          const itemId = shell.getAttribute('data-id');
+          if (currentX < -105) {
+            shell.classList.add('is-open');
+            content.style.transform = `translateX(${OPEN_X}px)`;
+            openSwipeShell = shell;
+            if (itemId) openDeleteModal(itemId);
+          } else if (currentX < -48) {
+            shell.classList.add('is-open');
+            content.style.transform = `translateX(${OPEN_X}px)`;
+            openSwipeShell = shell;
+          } else {
+            shell.classList.remove('is-open');
+            content.style.transform = 'translateX(0px)';
+            if (openSwipeShell === shell) openSwipeShell = null;
+          }
+        };
+
+        content.addEventListener('touchend', finishSwipe, { passive: true });
+        content.addEventListener('touchcancel', finishSwipe, { passive: true });
+      });
+    }
+
+    function bindDragReorder() {
+      document.querySelectorAll('.drag-handle').forEach(handle => {
+        handle.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.preventDefault();
+          closeOpenSwipe();
+
+          const id = handle.getAttribute('data-id');
+          const category = handle.getAttribute('data-category');
+          const shell = handle.closest('.swipe-shell');
+          if (!id || !category || !shell) return;
+
+          shell.classList.add('dragging-row');
+          activeDrag = { id, category, shell, targetId: null, placeAfter: false };
+
+          const onMove = moveEvent => {
+            if (!activeDrag) return;
+            const y = moveEvent.clientY;
+            const candidates = Array.from(
+              document.querySelectorAll(`.swipe-shell[data-category="${CSS.escape(category)}"]`)
+            );
+
+            candidates.forEach(el => el.classList.remove('drop-target-top', 'drop-target-bottom'));
+            activeDrag.targetId = null;
+
+            for (const el of candidates) {
+              if (el === activeDrag.shell) continue;
+              const rect = el.getBoundingClientRect();
+              if (y >= rect.top && y <= rect.bottom) {
+                const after = y > rect.top + rect.height / 2;
+                el.classList.add(after ? 'drop-target-bottom' : 'drop-target-top');
+                activeDrag.targetId = el.getAttribute('data-id');
+                activeDrag.placeAfter = after;
+                break;
+              }
+            }
+          };
+
+          const onUp = () => {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+
+            document.querySelectorAll('.swipe-shell').forEach(el => {
+              el.classList.remove('dragging-row', 'drop-target-top', 'drop-target-bottom');
+            });
+
+            if (activeDrag && activeDrag.targetId && activeDrag.targetId !== activeDrag.id) {
+              reorderWithinCategory(activeDrag.id, activeDrag.targetId, activeDrag.placeAfter);
+            }
+            activeDrag = null;
+          };
+
+          document.addEventListener('pointermove', onMove);
+          document.addEventListener('pointerup', onUp);
+          document.addEventListener('pointercancel', onUp);
+        });
+      });
+    }
+
+    function reorderWithinCategory(sourceId, targetId, placeAfter) {
+      const sourceIdx = state.items.findIndex(i => i.id === sourceId);
+      if (sourceIdx === -1) return;
+      const [moved] = state.items.splice(sourceIdx, 1);
+
+      let targetIdx = state.items.findIndex(i => i.id === targetId);
+      if (targetIdx === -1) {
+        state.items.splice(sourceIdx, 0, moved);
+        return;
+      }
+
+      if (placeAfter) targetIdx += 1;
+      state.items.splice(targetIdx, 0, moved);
+      persistState();
+      renderCategories();
+      showToast('Order updated');
+    }
+
+    function toggleChecked(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.checked = !item.checked;
+      persistState();
+      renderAll();
+    }
+
+    function toggleLowEnergyMode() {
+      state.lowEnergyMode = !state.lowEnergyMode;
+      if (!state.lowEnergyMode) {
+        state.lowEnergyPickMode = false;
+      }
+      persistState();
+      renderAll();
+      showToast(state.lowEnergyMode ? 'Low-Energy Mode ON' : 'Showing all anchors');
+    }
+
+    function setLowEnergyPickMode(enabled) {
+      state.lowEnergyPickMode = Boolean(enabled);
+      renderAll();
+    }
+
+    function toggleItemLowEnergy(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const next = !isItemLowEnergy(item);
+      item.lowEnergy = next;
+      item.core = next;
+      persistState();
+      renderAll();
+      showToast(next ? 'Added to Low-Energy' : 'Removed from Low-Energy');
+    }
+
+    function resetCoreLowEnergy() {
+      const coreIds = new Set(['m1', 'm2', 'e8']);
+      state.items = state.items.map(item => {
+        const isCore = coreIds.has(item.id);
+        return { ...item, lowEnergy: isCore, core: isCore };
+      });
+      state.lowEnergyPickMode = false;
+      persistState();
+      renderAll();
+      showToast('Restored core 3 Low-Energy anchors');
+    }
+
+    function setSteps(value) {
+      state.steps = Math.max(0, Math.min(100000, Number(value) || 0));
+      persistState();
+      renderHeaderAndSteps();
+    }
+
+    function adjustSteps(delta) {
+      setSteps((Number(state.steps) || 0) + delta);
+    }
+
+    function openAddModal() {
+      document.getElementById('anchor-modal-title').textContent = 'Add Reminder';
+      document.getElementById('anchor-id').value = '';
+      document.getElementById('anchor-title').value = '';
+      document.getElementById('anchor-desc').value = '';
+      document.getElementById('anchor-category').value = 'Morning';
+      document.getElementById('anchor-time').value = '08:00';
+      document.getElementById('anchor-core').checked = false;
+      document.getElementById('anchor-delete-btn').classList.add('hidden');
+      const modal = document.getElementById('anchor-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditModal(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      closeOpenSwipe();
+      document.getElementById('anchor-modal-title').textContent = 'Edit Anchor';
+      document.getElementById('anchor-id').value = item.id;
+      document.getElementById('anchor-title').value = item.title;
+      document.getElementById('anchor-desc').value = item.description || '';
+      document.getElementById('anchor-category').value = item.category;
+      document.getElementById('anchor-time').value = item.time || '';
+      document.getElementById('anchor-core').checked = isItemLowEnergy(item);
+      document.getElementById('anchor-delete-btn').classList.remove('hidden');
+      const modal = document.getElementById('anchor-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAnchorModal() {
+      const modal = document.getElementById('anchor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveAnchorForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('anchor-id').value.trim();
+      const title = document.getElementById('anchor-title').value.trim();
+      const description = document.getElementById('anchor-desc').value.trim();
+      const category = document.getElementById('anchor-category').value;
+      const time = document.getElementById('anchor-time').value;
+      const core = document.getElementById('anchor-core').checked;
+
+      if (!title) return;
+
+      if (id) {
+        const item = state.items.find(i => i.id === id);
+        if (item) {
+          item.title = title;
+          item.description = description;
+          item.category = category;
+          item.time = time;
+          item.core = core;
+          item.lowEnergy = core;
+        }
+      } else {
+        state.items.push({
+          id: 'custom_' + Date.now(),
+          title,
+          description,
+          category,
+          time,
+          core,
+          lowEnergy: core,
+          checked: false
+        });
+      }
+
+      persistState();
+      closeAnchorModal();
+      renderAll();
+      showToast('Anchor saved');
+    }
+
+    function deleteFromModal() {
+      const id = document.getElementById('anchor-id').value.trim();
+      if (!id) return;
+      closeAnchorModal();
+      openDeleteModal(id);
+    }
+
+    function openDeleteModal(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      pendingDeleteId = id;
+      document.getElementById('delete-modal-label').textContent = `Delete "${item.title}"?`;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cancelDeleteModal() {
+      pendingDeleteId = null;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      closeOpenSwipe();
+    }
+
+    function confirmDeleteModal() {
+      if (!pendingDeleteId) return;
+      state.items = state.items.filter(i => i.id !== pendingDeleteId);
+      pendingDeleteId = null;
+      persistState();
+      const modal = document.getElementById('delete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      renderAll();
+      showToast('Reminder deleted');
+    }
+
+    function openWatchModal() {
+      document.getElementById('watch-steps-input').value = Number(state.steps) || 0;
+      const modal = document.getElementById('watch-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWatchModal() {
+      const modal = document.getElementById('watch-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function applyWatchSteps() {
+      const val = parseInt(document.getElementById('watch-steps-input').value, 10);
+      setSteps(Number.isFinite(val) ? val : 0);
+      closeWatchModal();
+      showToast('Steps synced');
+    }
+
+    function openInstallModal() {
+      const modal = document.getElementById('install-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInstallModal() {
+      const modal = document.getElementById('install-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportICS() {
+      const timed = state.items.filter(i => i.time && /^\d{2}:\d{2}$/.test(i.time));
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const events = timed.map(item => {
+        const [hh, mm] = item.time.split(':');
+        const dtStart = `20260101T${hh}${mm}00`;
+        const summary = item.title.replace(/[,;\\]/g, ' ');
+        const desc = (item.description || '').replace(/\n/g, '\\n').replace(/[,;\\]/g, ' ');
+        return [
+          'BEGIN:VEVENT',
+          `UID:${item.id}@daily-anchor`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART:${dtStart}`,
+          'RRULE:FREQ=DAILY',
+          `SUMMARY:${summary}`,
+          `DESCRIPTION:${desc}`,
+          'END:VEVENT'
+        ].join('\r\n');
+      });
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Daily Anchor//EN',
+        ...events,
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'daily-anchor-reminders.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Exported .ics reminders');
+    }
+
+    function renderAll() {
+      renderHeaderAndSteps();
+      renderCategories();
+    }
+
+    document.addEventListener('touchstart', e => {
+      if (openSwipeShell && !openSwipeShell.contains(e.target)) {
+        closeOpenSwipe();
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', e => {
+      if (openSwipeShell && !openSwipeShell.contains(e.target)) {
+        closeOpenSwipe();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        closeOpenSwipe();
+        checkMidnightReset();
+      }
+    });
+
+    // Synchronous initial render
+    renderAll();
+    if (state._didResetToday) {
+      showToast('Fresh day: checkmarks & steps reset');
+    } else if (state._syncedFromUrl) {
+      showToast(`Synced ${Number(state.steps).toLocaleString()} steps from URL`);
+    }
+  </script>
+</body>
+</html>
