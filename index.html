@@ -18,11 +18,14 @@
           },
           colors: {
             anchor: {
-              50: '#f0fdfa',
-              100: '#ccfbf1',
-              500: '#14b8a6',
-              600: '#0d9488',
-              700: '#0f766e'
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9'
             }
           }
         }
@@ -98,22 +101,37 @@
     }
 
     .drop-target-top {
-      box-shadow: inset 0 3px 0 #0d9488;
+      box-shadow: inset 0 3px 0 #8b5cf6;
     }
 
     .drop-target-bottom {
-      box-shadow: inset 0 -3px 0 #0d9488;
+      box-shadow: inset 0 -3px 0 #8b5cf6;
     }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-black text-slate-900 dark:text-slate-100 antialiased">
+<body class="bg-[#f7f5fb] dark:bg-[#120e1c] text-slate-900 dark:text-purple-50 antialiased">
   <div id="app" class="max-w-xl mx-auto px-4 pt-5">
     <!-- Header -->
     <header class="mb-4">
       <div class="flex items-start justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight">Daily Anchor</h1>
-          <p id="date-label" class="text-sm font-medium text-slate-500 dark:text-slate-400"></p>
+        <div class="flex items-center gap-3">
+          <!-- Custom Daily Anchor Logo Mark -->
+          <div
+            class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-400 via-purple-500 to-indigo-600 dark:from-violet-500 dark:via-purple-600 dark:to-fuchsia-900 flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0"
+            aria-hidden="true"
+          >
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5.5" r="2" />
+              <path d="M12 7.5v10.5" />
+              <path d="M9 10.5h6" />
+              <path d="M5.5 14.5a6.5 6.5 0 0 0 13 0" />
+              <path d="M4.5 19.5c2.2-1.2 4.8-1.2 7.5 0s5.3 1.2 7.5 0" stroke-opacity="0.75" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-purple-50">Daily Anchor</h1>
+            <p id="date-label" class="text-sm font-medium text-purple-700/70 dark:text-purple-300/75"></p>
+          </div>
         </div>
         <div class="flex items-center gap-2">
           <button
@@ -127,7 +145,7 @@
           <button
             type="button"
             onclick="openAddModal()"
-            class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-anchor-600 hover:bg-anchor-700 text-white shadow-sm transition"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white shadow-sm transition"
           >
             + Add
           </button>
@@ -135,48 +153,33 @@
       </div>
 
       <!-- Progress summary -->
-      <div class="mt-3.5 bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+      <div class="mt-3.5 bg-white dark:bg-[#221a33] rounded-2xl p-3.5 shadow-sm border border-purple-200/70 dark:border-purple-900/70">
         <div class="flex items-center justify-between text-xs font-semibold mb-2">
-          <span id="progress-text" class="text-slate-700 dark:text-slate-200">0 / 0 completed</span>
-          <span id="reset-status" class="text-anchor-700 dark:text-anchor-300">Auto-reset active</span>
+          <span id="progress-text" class="text-slate-700 dark:text-purple-100">0 / 0 completed</span>
+          <span id="reset-status" class="text-purple-700 dark:text-violet-300">Auto-reset active</span>
         </div>
-        <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-          <div id="progress-bar" class="h-full bg-anchor-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        <div class="w-full h-2.5 rounded-full bg-purple-100 dark:bg-[#32264b] overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-violet-400 to-purple-600 dark:from-violet-400 dark:to-fuchsia-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
         </div>
       </div>
 
       <!-- Low-Energy Mode Control Bar (shown when Low-Energy Mode is ON) -->
       <div
         id="low-energy-bar"
-        class="hidden mt-3 bg-teal-50/90 dark:bg-teal-950/35 border border-teal-200/80 dark:border-teal-800/70 rounded-2xl p-3 transition-all"
+        class="hidden mt-3 bg-violet-100/80 dark:bg-[#291e40] border border-violet-300/80 dark:border-purple-700/70 rounded-2xl p-3 transition-all"
       >
         <div class="flex items-center justify-between gap-2 mb-2">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-purple-900 dark:text-violet-200">
             Low-Energy Mode
           </p>
           <span
             id="low-energy-count-badge"
-            class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-600 text-white"
+            class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-500 dark:bg-purple-500 text-white"
           >
             3 feasible
           </span>
         </div>
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-teal-200/60 dark:border-teal-900/60">
-          <button
-            id="le-tab-show"
-            type="button"
-            onclick="setLowEnergyPickMode(false)"
-            class="py-1.5 px-2 rounded-lg text-xs font-semibold transition"
-          >
-            Show Feasible Only
-          </button>
-          <button
-            id="le-tab-pick"
-            type="button"
-            onclick="setLowEnergyPickMode(true)"
-            class="py-1.5 px-2 rounded-lg text-xs font-semibold transition"
-          >
-            Pick Feasible Items
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/85 dark:bg-[#191326] border border-violet-200/80 dark:border-purple-800/70">
           </button>
         </div>
         <p id="le-bar-hint" class="mt-2 text-[11px] text-teal-800/80 dark:text-teal-200/80">
@@ -186,28 +189,28 @@
     </header>
 
     <!-- 12,000-Step Tracker Card -->
-    <section class="mb-4 bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-sm border border-slate-200/70 dark:border-slate-800">
+    <section class="mb-4 bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/70 dark:border-purple-900/70">
       <div class="flex items-center justify-between gap-2 mb-2">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-wider text-anchor-700 dark:text-anchor-300">Daily Steps Goal</p>
-          <p class="text-lg font-bold"><span id="steps-count">0</span> <span class="text-xs font-medium text-slate-400">/ 12,000</span></p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-violet-300">Daily Steps Goal</p>
+          <p class="text-lg font-bold"><span id="steps-count">0</span> <span class="text-xs font-medium text-purple-900/50 dark:text-purple-300/60">/ 12,000</span></p>
         </div>
         <button
           type="button"
           onclick="openWatchModal()"
-          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-100 dark:bg-[#31254a] hover:bg-violet-200 dark:hover:bg-[#3d2e5c] text-purple-900 dark:text-violet-100 transition"
         >
           Sync Watch
         </button>
       </div>
-      <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-3">
-        <div id="steps-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      <div class="w-full h-2 rounded-full bg-purple-100 dark:bg-[#32264b] overflow-hidden mb-3">
+        <div id="steps-bar" class="h-full bg-gradient-to-r from-violet-400 to-fuchsia-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
       </div>
       <div class="grid grid-cols-4 gap-2">
-        <button type="button" onclick="adjustSteps(-1000)" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">-1k</button>
-        <button type="button" onclick="adjustSteps(1000)" class="py-2 rounded-xl text-xs font-semibold bg-anchor-50 dark:bg-anchor-900/30 text-anchor-700 dark:text-anchor-300 hover:bg-anchor-100 transition">+1k</button>
-        <button type="button" onclick="adjustSteps(2000)" class="py-2 rounded-xl text-xs font-semibold bg-anchor-600 text-white hover:bg-anchor-700 transition">+2k</button>
-        <button type="button" onclick="setSteps(0)" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Reset</button>
+        <button type="button" onclick="adjustSteps(-1000)" class="py-2 rounded-xl text-xs font-semibold bg-violet-100/80 dark:bg-[#31254a] hover:bg-violet-200 dark:hover:bg-[#3d2e5c] text-purple-950 dark:text-purple-100 transition">-1k</button>
+        <button type="button" onclick="adjustSteps(1000)" class="py-2 rounded-xl text-xs font-semibold bg-violet-200/80 dark:bg-purple-900/50 text-purple-900 dark:text-violet-200 hover:bg-violet-300/80 transition">+1k</button>
+        <button type="button" onclick="adjustSteps(2000)" class="py-2 rounded-xl text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition">+2k</button>
+        <button type="button" onclick="setSteps(0)" class="py-2 rounded-xl text-xs font-semibold bg-violet-100/80 dark:bg-[#31254a] text-purple-900/80 dark:text-purple-200 hover:bg-violet-200 dark:hover:bg-[#3d2e5c] transition">Reset</button>
       </div>
     </section>
 
@@ -216,14 +219,14 @@
       <button
         type="button"
         onclick="exportICS()"
-        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-slate-800 hover:border-anchor-500 transition"
+        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-violet-100/75 dark:bg-[#221a33] text-purple-950 dark:text-purple-100 border border-violet-200/90 dark:border-purple-800/80 hover:border-violet-400 transition"
       >
         Export .ics Reminders
       </button>
       <button
         type="button"
         onclick="openInstallModal()"
-        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-slate-800 hover:border-anchor-500 transition"
+        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-violet-100/75 dark:bg-[#221a33] text-purple-950 dark:text-purple-100 border border-violet-200/90 dark:border-purple-800/80 hover:border-violet-400 transition"
       >
         Add to Home Screen
       </button>
@@ -236,7 +239,7 @@
   <!-- Toast Banner -->
   <div
     id="toast"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-purple-950 dark:bg-violet-200 text-violet-50 dark:text-purple-950 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"
   ></div>
 
   <!-- Add / Edit Anchor Modal -->
@@ -557,8 +560,8 @@
       if (lowBtn) {
         lowBtn.textContent = state.lowEnergyMode ? 'Low-Energy: ON' : 'Low-Energy: OFF';
         lowBtn.className = state.lowEnergyMode
-          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-anchor-600 text-white shadow-sm transition'
-          : 'px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C1C1E] transition';
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-500 dark:bg-purple-500 text-white shadow-sm transition'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold border border-violet-200 dark:border-purple-800 bg-violet-100/70 dark:bg-[#221a33] text-purple-950 dark:text-purple-100 transition';
       }
 
       const feasibleCount = state.items.filter(isItemLowEnergy).length;
@@ -581,8 +584,8 @@
       }
 
       if (leTabShow && leTabPick) {
-        const activeClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-anchor-600 text-white shadow-sm transition';
-        const inactiveClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        const activeClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-violet-500 dark:bg-purple-500 text-white shadow-sm transition';
+        const inactiveClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-purple-900/75 dark:text-purple-200/80 hover:bg-violet-100 dark:hover:bg-[#2a1f42] transition';
         leTabShow.className = state.lowEnergyPickMode ? inactiveClass : activeClass;
         leTabPick.className = state.lowEnergyPickMode ? activeClass : inactiveClass;
       }
@@ -632,13 +635,13 @@
           const safeId = escapeAttr(item.id);
           const isLowE = isItemLowEnergy(item);
           const lowEPillClass = isLowE
-            ? 'bg-anchor-600 text-white border border-anchor-600 shadow-xs'
+            ? 'bg-violet-500 dark:bg-purple-500 text-white border border-violet-500 dark:border-purple-500 shadow-xs'
             : (state.lowEnergyPickMode
-                ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-2 border-dashed border-anchor-400/80 dark:border-anchor-600/80'
-                : 'bg-transparent text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 hover:border-anchor-400 hover:text-anchor-600');
+                ? 'bg-violet-50 dark:bg-[#2c2044] text-purple-900 dark:text-violet-200 border-2 border-dashed border-violet-400/90 dark:border-purple-500/80'
+                : 'bg-transparent text-purple-900/45 dark:text-purple-300/50 border border-violet-200 dark:border-purple-800/80 hover:border-violet-400 hover:text-purple-700 dark:hover:text-violet-200');
 
           return `
-            <div class="swipe-shell bg-white dark:bg-[#1C1C1E] border border-slate-200/75 dark:border-slate-800" data-id="${safeId}" data-category="${escapeAttr(category)}">
+            <div class="swipe-shell bg-white dark:bg-[#221a33] border border-purple-200/75 dark:border-purple-900/75" data-id="${safeId}" data-category="${escapeAttr(category)}">
               <button
                 type="button"
                 class="swipe-action"
@@ -651,14 +654,14 @@
                 <span class="text-[11px] font-bold">Delete</span>
               </button>
 
-              <div class="swipe-content bg-white dark:bg-[#1C1C1E] px-3.5 py-3">
+              <div class="swipe-content bg-white dark:bg-[#221a33] px-3.5 py-3">
                 <div class="flex items-start gap-2.5">
                   <button
                     type="button"
                     class="check-btn mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
                       item.checked
-                        ? 'bg-anchor-600 border-anchor-600 text-white'
-                        : 'border-slate-300 dark:border-slate-600'
+                        ? 'bg-violet-500 dark:bg-purple-500 border-violet-500 dark:border-purple-500 text-white'
+                        : 'border-violet-300 dark:border-purple-700'
                     }"
                     onclick="toggleChecked('${safeId}')"
                     aria-label="Toggle ${escapeAttr(item.title)}"
@@ -671,7 +674,7 @@
                       <button
                         type="button"
                         class="text-left text-sm font-semibold leading-snug ${
-                          item.checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'
+                          item.checked ? 'line-through text-purple-900/40 dark:text-purple-300/40' : 'text-slate-900 dark:text-purple-50'
                         }"
                         onclick="toggleChecked('${safeId}')"
                       >
@@ -687,14 +690,14 @@
                         >
                           Low-E
                         </button>
-                        ${item.time ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-anchor-50 dark:bg-anchor-900/30 text-anchor-700 dark:text-anchor-300">${escapeHtml(item.time)}</span>` : ''}
+                        ${item.time ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-violet-100/90 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">${escapeHtml(item.time)}</span>` : ''}
                       </div>
                     </div>
 
                     <button
                       type="button"
                       class="edit-btn mt-1 block w-full text-left text-xs leading-snug whitespace-pre-line ${
-                        item.description ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400 italic'
+                        item.description ? 'text-purple-950/65 dark:text-purple-200/70' : 'text-purple-900/45 dark:text-purple-300/45 italic'
                       }"
                       onclick="openEditModal('${safeId}')"
                     >
@@ -704,7 +707,7 @@
 
                   <button
                     type="button"
-                    class="drag-handle px-1.5 py-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-bold leading-none shrink-0"
+                    class="drag-handle px-1.5 py-1 text-purple-900/45 hover:text-purple-950 dark:text-purple-300/50 dark:hover:text-purple-100 text-sm font-bold leading-none shrink-0"
                     data-id="${safeId}"
                     data-category="${escapeAttr(category)}"
                     aria-label="Reorder ${escapeAttr(item.title)}"
@@ -719,7 +722,7 @@
 
         return `
           <section class="category-section" data-category="${escapeAttr(category)}">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 px-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-purple-800/75 dark:text-violet-300/80 mb-2 px-1">
               ${escapeHtml(category)}
             </h2>
             <div class="space-y-2.5">${rowsHtml}</div>
