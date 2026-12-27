@@ -42,7 +42,6 @@
       overflow-x: hidden;
     }
 
-    /* Swipe-to-delete isolation: red action stays hidden unless row is actively swiping or open */
     .swipe-shell {
       position: relative;
       overflow: hidden;
@@ -107,6 +106,83 @@
     .drop-target-bottom {
       box-shadow: inset 0 -3px 0 #8b5cf6;
     }
+
+    .tab-viewport {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-track {
+      display: flex;
+      width: 200%;
+      transform: translateX(0%);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .tab-track.is-daily-log {
+      transform: translateX(-50%);
+    }
+
+    .tab-pane {
+      width: 50%;
+      flex: 0 0 50%;
+      min-width: 0;
+      opacity: 1;
+      transition: opacity 0.24s ease;
+    }
+
+    .tab-pane.is-inactive {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .tab-pane.is-collapsed,
+    .subtab-pane.is-collapsed {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .subtab-viewport {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .subtab-track {
+      display: flex;
+      width: 200%;
+      transform: translateX(0%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .subtab-track.is-scores {
+      transform: translateX(-50%);
+    }
+
+    .subtab-pane {
+      width: 50%;
+      flex: 0 0 50%;
+      min-width: 0;
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+
+    .subtab-pane.is-inactive {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tab-track,
+      .tab-pane,
+      .subtab-track,
+      .subtab-pane {
+        transition: none;
+      }
+    }
   </style>
 </head>
 <body class="bg-[#f7f5fb] dark:bg-[#120e1c] text-slate-900 dark:text-purple-50 antialiased">
@@ -115,7 +191,6 @@
     <header class="mb-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
-          <!-- Custom Daily Anchor Logo Mark -->
           <div
             class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-400 via-purple-500 to-indigo-600 dark:from-violet-500 dark:via-purple-600 dark:to-fuchsia-900 flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0"
             aria-hidden="true"
@@ -156,7 +231,7 @@
         </div>
       </div>
 
-      <!-- Low-Energy Mode Control Bar (shown when Low-Energy Mode is ON) -->
+      <!-- Low-Energy Mode Control Bar -->
       <div
         id="low-energy-bar"
         class="hidden mt-3 bg-violet-50/90 dark:bg-[#271d3d] border border-violet-200/90 dark:border-purple-800/80 rounded-2xl p-3 transition-all"
@@ -256,94 +331,109 @@
       </button>
     </nav>
 
-    <!-- Reminders View -->
-    <main id="reminders-view">
-      <div class="mb-3.5 flex justify-end">
-        <button
-          type="button"
-          onclick="openAddModal()"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white shadow-sm transition"
-        >
-          + Add Reminders
-        </button>
-      </div>
-      <div id="categories-container" class="space-y-5"></div>
-    </main>
-
-    <!-- Daily Log View -->
-    <section id="daily-log-view" class="hidden space-y-4">
-      <!-- Sub-tab switcher: Journal vs Likert Scores -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-violet-100/80 dark:bg-[#1b1429] border border-violet-200/80 dark:border-purple-900/80">
-        <button
-          id="subtab-journal"
-          type="button"
-          onclick="setDailyLogSubTab('journal')"
-          class="py-2 px-3 rounded-lg text-xs font-semibold transition"
-        >
-          Journal
-        </button>
-        <button
-          id="subtab-scores"
-          type="button"
-          onclick="setDailyLogSubTab('scores')"
-          class="py-2 px-3 rounded-lg text-xs font-semibold transition"
-        >
-          Likert Scores
-        </button>
-      </div>
-
-      <!-- Journal Sub-Tab -->
-      <div id="journal-panel" class="space-y-3.5">
-        <form onsubmit="addJournalEntry(event)" class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-violet-300">
-              How are you feeling right now?
-            </h2>
-            <span id="journal-count-badge" class="text-[11px] font-semibold text-purple-700/75 dark:text-violet-300/75">0 entries</span>
-          </div>
-          <textarea
-            id="journal-input"
-            rows="3"
-            placeholder="Quick note, energy dip, training vibe, or brain-dump..."
-            class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"
-          ></textarea>
-          <div class="flex justify-end">
-            <button
-              type="submit"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
-            >
-              Save Entry
-            </button>
-          </div>
-        </form>
-
-        <div id="journal-entries-list" class="space-y-2.5"></div>
-      </div>
-
-      <!-- Likert Scores Sub-Tab -->
-      <div id="scores-panel" class="hidden space-y-3">
-        <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-violet-300">Daily Likert Average</p>
-            <p class="text-xs text-purple-900/65 dark:text-purple-200/70">1 = Very low &middot; 5 = Very high</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span id="likert-avg-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-violet-500 dark:bg-purple-500 text-white">
-              &mdash; / 5
-            </span>
+    <!-- Sliding Viewport for Primary Tabs -->
+    <div class="tab-viewport">
+      <div id="primary-tab-track" class="tab-track">
+        <!-- Reminders View -->
+        <main id="reminders-view" class="tab-pane">
+          <div class="mb-3.5 flex justify-end">
             <button
               type="button"
-              onclick="openLikertModal()"
-              class="px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
+              onclick="openAddModal()"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white shadow-sm transition"
             >
-              + Add Likert Score
+              + Add Reminders
             </button>
           </div>
-        </div>
+          <div id="categories-container" class="space-y-5"></div>
+        </main>
 
-        <div id="likert-metrics-list" class="space-y-2.5"></div>
+        <!-- Daily Log View -->
+        <section id="daily-log-view" class="tab-pane is-inactive is-collapsed space-y-4">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-violet-100/80 dark:bg-[#1b1429] border border-violet-200/80 dark:border-purple-900/80">
+            <button
+              id="subtab-journal"
+              type="button"
+              onclick="setDailyLogSubTab('journal')"
+              class="py-2 px-3 rounded-lg text-xs font-semibold transition"
+            >
+              Journal
+            </button>
+            <button
+              id="subtab-scores"
+              type="button"
+              onclick="setDailyLogSubTab('scores')"
+              class="py-2 px-3 rounded-lg text-xs font-semibold transition"
+            >
+              Wellness Score
+            </button>
+          </div>
+
+          <div class="subtab-viewport">
+            <div id="daily-log-subtab-track" class="subtab-track">
+              <div id="journal-panel" class="subtab-pane space-y-3.5">
+                <form onsubmit="addJournalEntry(event)" class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-violet-300">
+                      How are you feeling right now?
+                    </h2>
+                    <span id="journal-count-badge" class="text-[11px] font-semibold text-purple-700/75 dark:text-violet-300/75">0 entries</span>
+                  </div>
+                  <textarea
+                    id="journal-input"
+                    rows="3"
+                    placeholder="Quick note, energy dip, training vibe, or brain-dump..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"
+                  ></textarea>
+                  <div class="flex justify-end">
+                    <button
+                      type="submit"
+                      class="px-4 py-2 rounded-xl text-xs font-bold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
+                    >
+                      Save Entry
+                    </button>
+                  </div>
+                </form>
+
+                <div id="journal-entries-list" class="space-y-2.5"></div>
+              </div>
+
+              <div id="scores-panel" class="subtab-pane is-inactive is-collapsed space-y-3">
+                <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-violet-300">Daily Well-Being Average</p>
+                    <p class="text-xs text-purple-900/65 dark:text-purple-200/70">1 = Very low &middot; 5 = Very high</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span id="likert-avg-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-violet-500 dark:bg-purple-500 text-white">
+                      &mdash; / 5
+                    </span>
+                    <button
+                      type="button"
+                      onclick="openLikertModal()"
+                      class="px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
+                    >
+                      + Add Well-Being Score
+                    </button>
+                  </div>
+                </div>
+
+                <div id="likert-metrics-list" class="space-y-2.5"></div>
+                <div id="restore-default-scores-wrap" class="hidden pt-1 text-center">
+                  <button
+                    type="button"
+                    onclick="restoreDefaultLikertMetrics()"
+                    class="text-xs font-semibold text-purple-700 dark:text-violet-300 hover:underline"
+                  >
+                    Restore default wellness scales
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   </div>
 
   <!-- Toast Banner -->
@@ -353,26 +443,26 @@
   ></div>
 
   <!-- Add / Edit Anchor Modal -->
-  <div id="anchor-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800">
+  <div id="anchor-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85">
       <div class="flex items-center justify-between mb-4">
-        <h2 id="anchor-modal-title" class="text-lg font-bold">Edit Anchor</h2>
-        <button type="button" onclick="closeAnchorModal()" class="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">Done</button>
+        <h2 id="anchor-modal-title" class="text-lg font-bold text-slate-900 dark:text-purple-50">Edit Anchor</h2>
+        <button type="button" onclick="closeAnchorModal()" class="text-sm font-semibold text-purple-700 dark:text-violet-300 hover:text-purple-950 dark:hover:text-white">Done</button>
       </div>
       <form id="anchor-form" onsubmit="saveAnchorForm(event)" class="space-y-3.5">
         <input type="hidden" id="anchor-id" />
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Title</label>
-          <input id="anchor-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500" />
+          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Title</label>
+          <input id="anchor-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Description / Notes</label>
-          <textarea id="anchor-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-anchor-500"></textarea>
+          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Description / Notes</label>
+          <textarea id="anchor-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"></textarea>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Category</label>
-            <select id="anchor-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500">
+            <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Category</label>
+            <select id="anchor-category" class="w-full px-3 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500">
               <option value="Morning">Morning</option>
               <option value="Midday & Afternoon">Midday & Afternoon</option>
               <option value="Movement, Training & Recovery">Movement, Training & Recovery</option>
@@ -380,13 +470,13 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Reminder Time</label>
-            <input id="anchor-time" type="time" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500" />
+            <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Reminder Time</label>
+            <input id="anchor-time" type="time" class="w-full px-3 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500" />
           </div>
         </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Active Days</label>
+            <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75">Active Days</label>
             <div class="flex items-center gap-1.5 text-[11px] font-semibold">
               <button type="button" onclick="applyDayPreset('all')" class="px-2 py-0.5 rounded-md bg-violet-100 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">Every day</button>
               <button type="button" onclick="applyDayPreset('weekdays')" class="px-2 py-0.5 rounded-md bg-violet-100 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">Weekdays</button>
@@ -403,8 +493,8 @@
             <button type="button" data-day="6" onclick="toggleFormDay(6)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Sat</button>
           </div>
         </div>
-        <label class="flex items-center gap-2.5 text-sm font-medium pt-1">
-          <input id="anchor-core" type="checkbox" class="w-4 h-4 accent-anchor-600 rounded" />
+        <label class="flex items-center gap-2.5 text-sm font-medium pt-1 text-slate-800 dark:text-purple-100">
+          <input id="anchor-core" type="checkbox" class="w-4 h-4 accent-violet-600 rounded" />
           <span>Mark as Low-Energy feasible</span>
         </label>
         <div class="flex items-center gap-2 pt-2">
@@ -416,10 +506,10 @@
           >
             Delete
           </button>
-          <button type="button" onclick="closeAnchorModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 transition">
+          <button type="button" onclick="closeAnchorModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-purple-100/80 dark:bg-[#181226] text-purple-950 dark:text-purple-100 transition">
             Cancel
           </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-anchor-600 hover:bg-anchor-700 text-white transition">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-violet-500 hover:bg-violet-600 text-white transition">
             Save
           </button>
         </div>
@@ -428,11 +518,11 @@
   </div>
 
   <!-- Confirm Delete Modal -->
-  <div id="delete-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-sm bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800 space-y-4">
-      <h2 id="delete-modal-label" class="text-base font-bold">Delete reminder?</h2>
+  <div id="delete-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-sm bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85 space-y-4">
+      <h2 id="delete-modal-label" class="text-base font-bold text-slate-900 dark:text-purple-50">Delete reminder?</h2>
       <div class="flex items-center gap-2">
-        <button type="button" onclick="cancelDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 transition">
+        <button type="button" onclick="cancelDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-purple-100/80 dark:bg-[#181226] text-purple-950 dark:text-purple-100 transition">
           Cancel
         </button>
         <button type="button" onclick="confirmDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
@@ -442,54 +532,64 @@
     </div>
   </div>
 
-  <!-- Add Custom Likert Score Modal -->
-  <div id="likert-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800 space-y-3.5">
+  <!-- Add Custom Well-Being Score Modal -->
+  <div id="likert-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85 space-y-3.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold">Add Likert Score</h2>
-        <button type="button" onclick="closeLikertModal()" class="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">Close</button>
+        <h2 class="text-lg font-bold text-slate-900 dark:text-purple-50">Add Well-Being Score</h2>
+        <button type="button" onclick="closeLikertModal()" class="text-sm font-semibold text-purple-700 dark:text-violet-300 hover:text-purple-950 dark:hover:text-white">Close</button>
       </div>
       <form onsubmit="saveCustomLikertMetric(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Score Name</label>
+          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Score Name</label>
           <input
             id="likert-label-input"
             type="text"
             required
             placeholder="e.g., Focus, Elbow Pain, Stress"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium outline-none focus:ring-2 focus:ring-anchor-500"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500"
           />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Short Prompt (optional)</label>
+          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Measuring Style</label>
+          <select
+            id="likert-scale-input"
+            class="w-full px-3 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500"
+          >
+            <option value="scale">1–5 Scale (1 = low, 5 = high)</option>
+            <option value="comfort">Comfort Colour (Calm, Tight, Sharp)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Short Prompt (optional)</label>
           <input
             id="likert-hint-input"
             type="text"
             placeholder="e.g., How sharp was your attention today?"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-anchor-500"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"
           />
         </div>
         <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="closeLikertModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 transition">
+          <button type="button" onclick="closeLikertModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-purple-100/80 dark:bg-[#181226] text-purple-950 dark:text-purple-100 transition">
             Cancel
           </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-anchor-600 hover:bg-anchor-700 text-white transition">
-          Add Metric
-        </button>
-      </div>
-    </form>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-violet-500 hover:bg-violet-600 text-white transition">
+            Add Metric
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
-<!-- Add to Home Screen Modal -->
-<div id="install-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+  <!-- Add to Home Screen Modal -->
+  <div id="install-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85 space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold">Add to Home Screen</h2>
-        <button type="button" onclick="closeInstallModal()" class="text-sm font-semibold text-slate-500">Close</button>
+        <h2 class="text-lg font-bold text-slate-900 dark:text-purple-50">Add to Home Screen</h2>
+        <button type="button" onclick="closeInstallModal()" class="text-sm font-semibold text-purple-700 dark:text-violet-300">Close</button>
       </div>
-      <ol class="list-decimal list-inside text-sm text-slate-600 dark:text-slate-300 space-y-2">
-        <li>Open <strong>daily_anchor.html</strong> in Safari on your iPhone.</li>
+      <ol class="list-decimal list-inside text-sm text-purple-950/80 dark:text-purple-200/85 space-y-2">
+        <li>Open <strong>index.html</strong> in Safari on your iPhone.</li>
         <li>Tap the <strong>Share</strong> button (square with up arrow).</li>
         <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
         <li>Tap <strong>Add</strong> to launch Daily Anchor full-screen.</li>
@@ -510,6 +610,22 @@
       'Movement, Training & Recovery',
       'Evening & Sleep'
     ];
+    const DEFAULT_ITEMS = [
+      { id: 'm1', title: 'Drink one glass of water', description: 'Before coffee or meds—keep a cup by the bed', category: 'Morning', time: '07:30', days: [...ALL_DAYS], core: true, checked: false },
+      { id: 'm2', title: 'Get 5–10 min of sunlight in your face', description: "Outside is best, even if it's cloudy", category: 'Morning', time: '08:00', days: [...ALL_DAYS], core: true, checked: false },
+      { id: 'm3', title: 'Eat something with protein', description: 'Low-effort counts: yogurt, eggs, cheese toast, or a shake', category: 'Morning', time: '08:30', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 'a1', title: 'No coffee or caffeine after 12h00', description: 'Switch to water, herbal tea, or decaf', category: 'Midday & Afternoon', time: '12:00', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 'a2', title: 'One 5-minute movement reset', description: 'A quick walk, stretching, or pacing while on a call', category: 'Midday & Afternoon', time: '15:00', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 'a3', title: 'Brain-dump 1–2 loose thoughts', description: 'Write down anything nagging at you so it leaves your head', category: 'Midday & Afternoon', time: '16:30', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 't1', title: 'Stay hydrated across the day', description: 'Refill a big bottle at set anchors (breakfast, lunch, pre-WOD)', category: 'Movement, Training & Recovery', time: '11:00', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 't2', title: 'Walk toward 12,000 steps', description: "Stack short loops onto errands or post-meal walks so it doesn't all wait till 20h00", category: 'Movement, Training & Recovery', time: '18:00', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 't3', title: 'Run slot (2x/week: 1 distance/time, 1 sprints/sets)', description: 'Check off on your two running days; swap for active recovery on rest days', category: 'Movement, Training & Recovery', time: '17:30', days: [2, 4], core: false, checked: false },
+      { id: 't4', title: 'CrossFit Open prep session', description: 'Most non-run training days—cap intensity if elbow flares', category: 'Movement, Training & Recovery', time: '17:30', days: [1, 3, 5, 6], core: false, checked: false },
+      { id: 't5', title: 'Apply elbow tendinitis ointment', description: 'Pair with an existing anchor (e.g. post-shower or before 22h30 shutdown)', category: 'Movement, Training & Recovery', time: '22:00', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 'e6', title: 'Dim overhead lights 1 hour before bed', description: 'Switch to a lamp around 21h30 to signal wind-down', category: 'Evening & Sleep', time: '21:30', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 'e7', title: 'Charge phone across the room (or face-down)', description: 'Makes doomscrolling harder to start', category: 'Evening & Sleep', time: '22:15', days: [...ALL_DAYS], core: false, checked: false },
+      { id: 'e8', title: 'Shut down screens at 22h30', description: "Set a recurring alarm labeled 'Shut down'", category: 'Evening & Sleep', time: '22:30', days: [...ALL_DAYS], core: true, checked: false }
+    ];
     const LIKERT_METRICS = [
       { key: 'sleep', label: 'Sleep & Rest Quality', hint: 'How restored did you wake up?' },
       { key: 'mood', label: 'General Mood', hint: 'Baseline emotional steadiness today' },
@@ -523,148 +639,10 @@
       4: '4 · Good',
       5: '5 · Great'
     };
-
-    const DEFAULT_ITEMS = [
-      {
-        id: 'm1',
-        title: 'Drink one glass of water',
-        description: 'Before coffee or meds—keep a cup by the bed.',
-        category: 'Morning',
-        time: '07:15',
-        days: ALL_DAYS,
-        core: true,
-        checked: false
-      },
-      {
-        id: 'm2',
-        title: 'Get 5–10 min of sunlight in your face',
-        description: 'Outside is best, even if it is cloudy.',
-        category: 'Morning',
-        time: '07:30',
-        days: ALL_DAYS,
-        core: true,
-        checked: false
-      },
-      {
-        id: 'm3',
-        title: 'Eat something with protein',
-        description: 'Low-effort counts: yogurt, eggs, cheese toast, or a shake.',
-        category: 'Morning',
-        time: '08:00',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 'a1',
-        title: 'No coffee or caffeine after 12h00',
-        description: 'Switch to water, herbal tea, or decaf.',
-        category: 'Midday & Afternoon',
-        time: '12:00',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 'a2',
-        title: 'One 5-minute movement reset',
-        description: 'A quick walk, stretching, or pacing while on a call.',
-        category: 'Midday & Afternoon',
-        time: '15:00',
-        days: WEEKDAY_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 'a3',
-        title: 'Brain-dump 1–2 loose thoughts',
-        description: 'Write down anything nagging at you so it leaves your head.',
-        category: 'Midday & Afternoon',
-        time: '16:30',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 't1',
-        title: 'Stay hydrated across the day',
-        description: 'Refill a big bottle at set anchors (breakfast, lunch, pre-WOD).',
-        category: 'Movement, Training & Recovery',
-        time: '13:00',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 't2',
-        title: 'Walk toward 12,000 steps',
-        description: 'Stack short loops onto errands or post-meal walks.',
-        category: 'Movement, Training & Recovery',
-        time: '18:00',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 't3',
-        title: 'Run slot (distance/time or sprints)',
-        description: 'Check off on your running days; swap for active recovery.',
-        category: 'Movement, Training & Recovery',
-        time: '17:30',
-        days: [2, 4],
-        core: false,
-        checked: false
-      },
-      {
-        id: 't4',
-        title: 'CrossFit Open prep session',
-        description: 'Cap intensity if your elbow flares.',
-        category: 'Movement, Training & Recovery',
-        time: '18:30',
-        days: [1, 3, 5, 6],
-        core: false,
-        checked: false
-      },
-      {
-        id: 't5',
-        title: 'Apply elbow tendinitis ointment',
-        description: 'Pair with post-shower or before 22h30 shutdown.',
-        category: 'Movement, Training & Recovery',
-        time: '21:15',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 'e1',
-        title: 'Dim overhead lights 1 hour before bed',
-        description: 'Switch to a lamp around 21h30 to signal wind-down.',
-        category: 'Evening & Sleep',
-        time: '21:30',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 'e2',
-        title: 'Charge phone across the room',
-        description: 'Makes doomscrolling harder to start.',
-        category: 'Evening & Sleep',
-        time: '22:15',
-        days: ALL_DAYS,
-        core: false,
-        checked: false
-      },
-      {
-        id: 'e8',
-        title: 'Shut down screens at 22h30',
-        description: 'Set a recurring alarm labeled "Shut down".',
-        category: 'Evening & Sleep',
-        time: '22:30',
-        days: ALL_DAYS,
-        core: true,
-        checked: false
-      }
+    const COMFORT_OPTIONS = [
+      { value: 1, label: 'Calm', dot: 'bg-emerald-500', active: 'bg-emerald-500 text-white border-emerald-500', idle: 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/70' },
+      { value: 2, label: 'Tight', dot: 'bg-amber-400', active: 'bg-amber-400 text-slate-950 border-amber-400', idle: 'bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/70' },
+      { value: 3, label: 'Sharp', dot: 'bg-rose-500', active: 'bg-rose-500 text-white border-rose-500', idle: 'bg-rose-50/80 dark:bg-rose-950/35 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800/70' }
     ];
 
     function getLocalDateStr(date = new Date()) {
@@ -689,9 +667,7 @@
     function safeWriteStorage(payload) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (_err) {
-        // Ignore storage quota / private mode errors
-      }
+      } catch (_err) {}
     }
 
     function createInitialState() {
@@ -744,7 +720,6 @@
         state._didResetToday = true;
       }
 
-      // Sync ?steps=XXXX from iOS Shortcut URL if present
       try {
         const params = new URLSearchParams(window.location.search);
         const urlSteps = params.get('steps');
@@ -780,9 +755,14 @@
             .map(m => ({
               key: m.key,
               label: m.label.trim(),
-              hint: typeof m.hint === 'string' ? m.hint.trim() : 'Custom 1–5 Likert check-in',
+              hint: typeof m.hint === 'string' ? m.hint.trim() : 'Custom check-in',
+              mode: m.mode === 'comfort' ? 'comfort' : 'scale',
               custom: true
             }))
+        : [];
+
+      const hiddenDefaultMetrics = Array.isArray(parsed && parsed.hiddenDefaultMetrics)
+        ? parsed.hiddenDefaultMetrics.filter(k => typeof k === 'string')
         : [];
 
       const days = parsed && typeof parsed.days === 'object' && parsed.days !== null ? parsed.days : {};
@@ -794,7 +774,7 @@
           scores: days[today].scores && typeof days[today].scores === 'object' ? days[today].scores : {}
         };
       }
-      return { customMetrics, days };
+      return { customMetrics, hiddenDefaultMetrics, days };
     }
 
     let state = createInitialState();
@@ -810,20 +790,22 @@
     function persistLogsState() {
       try {
         localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logsState));
-      } catch (_err) {
-        // Ignore storage quota / private mode errors
-      }
+      } catch (_err) {}
     }
 
     function getAllLikertMetrics() {
+      const hidden = new Set(Array.isArray(logsState.hiddenDefaultMetrics) ? logsState.hiddenDefaultMetrics : []);
+      const defaults = LIKERT_METRICS.filter(m => !hidden.has(m.key));
       const custom = Array.isArray(logsState.customMetrics) ? logsState.customMetrics : [];
-      return [...LIKERT_METRICS, ...custom];
+      return [...defaults, ...custom];
     }
 
     function openLikertModal() {
       const labelInput = document.getElementById('likert-label-input');
+      const scaleInput = document.getElementById('likert-scale-input');
       const hintInput = document.getElementById('likert-hint-input');
       if (labelInput) labelInput.value = '';
+      if (scaleInput) scaleInput.value = 'scale';
       if (hintInput) hintInput.value = '';
       const modal = document.getElementById('likert-modal');
       modal.classList.remove('hidden');
@@ -840,8 +822,10 @@
     function saveCustomLikertMetric(e) {
       e.preventDefault();
       const labelInput = document.getElementById('likert-label-input');
+      const scaleInput = document.getElementById('likert-scale-input');
       const hintInput = document.getElementById('likert-hint-input');
       const label = labelInput ? labelInput.value.trim() : '';
+      const mode = scaleInput && scaleInput.value === 'comfort' ? 'comfort' : 'scale';
       const hint = hintInput ? hintInput.value.trim() : '';
       if (!label) return;
 
@@ -851,17 +835,28 @@
       logsState.customMetrics.push({
         key: 'custom_' + Date.now(),
         label,
-        hint: hint || 'Custom 1–5 Likert check-in',
+        hint: hint || (mode === 'comfort' ? 'Colour check-in' : 'Custom 1–5 check-in'),
+        mode,
         custom: true
       });
       persistLogsState();
       closeLikertModal();
       renderLikertPanel();
-      showToast('Likert score added');
+      showToast('Well-being score added');
     }
 
     function deleteCustomLikertMetric(metricKey) {
-      logsState.customMetrics = (logsState.customMetrics || []).filter(m => m.key !== metricKey);
+      const isDefault = LIKERT_METRICS.some(m => m.key === metricKey);
+      if (isDefault) {
+        if (!Array.isArray(logsState.hiddenDefaultMetrics)) {
+          logsState.hiddenDefaultMetrics = [];
+        }
+        if (!logsState.hiddenDefaultMetrics.includes(metricKey)) {
+          logsState.hiddenDefaultMetrics.push(metricKey);
+        }
+      } else {
+        logsState.customMetrics = (logsState.customMetrics || []).filter(m => m.key !== metricKey);
+      }
       Object.keys(logsState.days || {}).forEach(dateKey => {
         const day = logsState.days[dateKey];
         if (day && day.scores && Object.prototype.hasOwnProperty.call(day.scores, metricKey)) {
@@ -870,7 +865,14 @@
       });
       persistLogsState();
       renderLikertPanel();
-      showToast('Custom score removed');
+      showToast('Score removed');
+    }
+
+    function restoreDefaultLikertMetrics() {
+      logsState.hiddenDefaultMetrics = [];
+      persistLogsState();
+      renderLikertPanel();
+      showToast('Default scales restored');
     }
 
     function getTodayLog() {
@@ -921,8 +923,10 @@
     }
 
     function setLikertScore(metricKey, value) {
+      const metric = getAllLikertMetrics().find(m => m.key === metricKey);
+      const maxVal = metric && metric.mode === 'comfort' ? 3 : 5;
       const score = Number(value);
-      if (!Number.isInteger(score) || score < 1 || score > 5) return;
+      if (!Number.isInteger(score) || score < 1 || score > maxVal) return;
       const todayLog = getTodayLog();
       todayLog.scores[metricKey] = score;
       persistLogsState();
@@ -975,6 +979,7 @@
       const metrics = getAllLikertMetrics();
 
       const values = metrics
+        .filter(m => m.mode !== 'comfort')
         .map(m => Number(todayLog.scores[m.key]))
         .filter(v => Number.isInteger(v) && v >= 1 && v <= 5);
 
@@ -990,27 +995,45 @@
       if (!list) return;
 
       list.innerHTML = metrics.map(metric => {
+        const isComfort = metric.mode === 'comfort';
         const current = Number(todayLog.scores[metric.key]) || 0;
-        const buttons = [1, 2, 3, 4, 5].map(val => {
-          const active = current === val;
-          const cls = active
-            ? 'bg-violet-500 dark:bg-purple-500 text-white border-violet-500 dark:border-purple-500 shadow-xs'
-            : 'bg-purple-50/80 dark:bg-[#181226] text-purple-900 dark:text-purple-200 border-purple-200/80 dark:border-purple-900/80 hover:border-violet-400';
-          return `
-            <button
-              type="button"
-              onclick="setLikertScore('${escapeAttr(metric.key)}', ${val})"
-              aria-pressed="${active ? 'true' : 'false'}"
-              class="py-2 rounded-xl text-xs font-bold border transition ${cls}"
-            >
-              ${val}
-            </button>
-          `;
-        }).join('');
+        const buttons = isComfort
+          ? COMFORT_OPTIONS.map(opt => {
+              const active = current === opt.value;
+              return `
+                <button
+                  type="button"
+                  onclick="setLikertScore('${escapeAttr(metric.key)}', ${opt.value})"
+                  aria-pressed="${active ? 'true' : 'false'}"
+                  class="py-2 px-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${active ? opt.active : opt.idle}"
+                >
+                  <span class="w-2 h-2 rounded-full ${active ? 'bg-current' : opt.dot}"></span>
+                  ${opt.label}
+                </button>
+              `;
+            }).join('')
+          : [1, 2, 3, 4, 5].map(val => {
+              const active = current === val;
+              const cls = active
+                ? 'bg-violet-500 dark:bg-purple-500 text-white border-violet-500 dark:border-purple-500 shadow-xs'
+                : 'bg-purple-50/80 dark:bg-[#181226] text-purple-900 dark:text-purple-200 border-purple-200/80 dark:border-purple-900/80 hover:border-violet-400';
+              return `
+                <button
+                  type="button"
+                  onclick="setLikertScore('${escapeAttr(metric.key)}', ${val})"
+                  aria-pressed="${active ? 'true' : 'false'}"
+                  class="py-2 rounded-xl text-xs font-bold border transition ${cls}"
+                >
+                  ${val}
+                </button>
+              `;
+            }).join('');
 
-        const deleteBtn = metric.custom
-          ? `<button type="button" onclick="deleteCustomLikertMetric('${escapeAttr(metric.key)}')" class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">Remove</button>`
-          : '';
+        const statusText = isComfort
+          ? (COMFORT_OPTIONS.find(o => o.value === current)?.label || 'Not rated')
+          : (current ? LIKERT_LABELS[current] : 'Not rated');
+
+        const deleteBtn = `<button type="button" onclick="deleteCustomLikertMetric('${escapeAttr(metric.key)}')" class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">Remove</button>`;
 
         return `
           <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 space-y-2.5">
@@ -1021,22 +1044,32 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] font-bold text-purple-800 dark:text-violet-300">
-                  ${current ? LIKERT_LABELS[current] : 'Not rated'}
+                  ${statusText}
                 </span>
                 ${deleteBtn}
               </div>
             </div>
-            <div class="grid grid-cols-5 gap-1.5">
+            <div class="grid ${isComfort ? 'grid-cols-3' : 'grid-cols-5'} gap-1.5">
               ${buttons}
             </div>
           </div>
         `;
       }).join('');
+
+      const restoreWrap = document.getElementById('restore-default-scores-wrap');
+      if (restoreWrap) {
+        const hasHiddenDefaults = Array.isArray(logsState.hiddenDefaultMetrics) && logsState.hiddenDefaultMetrics.length > 0;
+        restoreWrap.classList.toggle('hidden', !hasHiddenDefaults);
+      }
     }
+
+    let primaryCollapseTimer = null;
+    let subtabCollapseTimer = null;
 
     function renderTabsAndLog() {
       const tabReminders = document.getElementById('tab-reminders');
       const tabDailyLog = document.getElementById('tab-daily-log');
+      const primaryTrack = document.getElementById('primary-tab-track');
       const remindersView = document.getElementById('reminders-view');
       const dailyLogView = document.getElementById('daily-log-view');
 
@@ -1048,13 +1081,27 @@
         tabDailyLog.className = activeTab === 'daily-log' ? activePrimary : inactivePrimary;
       }
 
+      const isDailyLog = activeTab === 'daily-log';
       if (remindersView && dailyLogView) {
-        remindersView.classList.toggle('hidden', activeTab !== 'reminders');
-        dailyLogView.classList.toggle('hidden', activeTab !== 'daily-log');
+        const activePane = isDailyLog ? dailyLogView : remindersView;
+        const inactivePane = isDailyLog ? remindersView : dailyLogView;
+        activePane.classList.remove('is-collapsed');
+        activePane.classList.remove('is-inactive');
+        inactivePane.classList.add('is-inactive');
+        if (primaryCollapseTimer) clearTimeout(primaryCollapseTimer);
+        primaryCollapseTimer = setTimeout(() => {
+          if ((activeTab === 'daily-log') === isDailyLog) {
+            inactivePane.classList.add('is-collapsed');
+          }
+        }, 280);
+      }
+      if (primaryTrack) {
+        primaryTrack.classList.toggle('is-daily-log', isDailyLog);
       }
 
       const subJournal = document.getElementById('subtab-journal');
       const subScores = document.getElementById('subtab-scores');
+      const subtabTrack = document.getElementById('daily-log-subtab-track');
       const journalPanel = document.getElementById('journal-panel');
       const scoresPanel = document.getElementById('scores-panel');
 
@@ -1066,9 +1113,22 @@
         subScores.className = dailyLogSubTab === 'scores' ? activeSub : inactiveSub;
       }
 
+      const isScores = dailyLogSubTab === 'scores';
       if (journalPanel && scoresPanel) {
-        journalPanel.classList.toggle('hidden', dailyLogSubTab !== 'journal');
-        scoresPanel.classList.toggle('hidden', dailyLogSubTab !== 'scores');
+        const activeSubPane = isScores ? scoresPanel : journalPanel;
+        const inactiveSubPane = isScores ? journalPanel : scoresPanel;
+        activeSubPane.classList.remove('is-collapsed');
+        activeSubPane.classList.remove('is-inactive');
+        inactiveSubPane.classList.add('is-inactive');
+        if (subtabCollapseTimer) clearTimeout(subtabCollapseTimer);
+        subtabCollapseTimer = setTimeout(() => {
+          if ((dailyLogSubTab === 'scores') === isScores) {
+            inactiveSubPane.classList.add('is-collapsed');
+          }
+        }, 260);
+      }
+      if (subtabTrack) {
+        subtabTrack.classList.toggle('is-scores', isScores);
       }
 
       renderJournalPanel();
@@ -1204,16 +1264,11 @@
       const leHint = document.getElementById('le-bar-hint');
 
       if (leBar) {
-        if (state.lowEnergyMode) {
-          leBar.classList.remove('hidden');
-        } else {
-          leBar.classList.add('hidden');
-        }
+        if (state.lowEnergyMode) leBar.classList.remove('hidden');
+        else leBar.classList.add('hidden');
       }
 
-      if (leBadge) {
-        leBadge.textContent = `${feasibleCount} feasible`;
-      }
+      if (leBadge) leBadge.textContent = `${feasibleCount} feasible`;
 
       if (leTabShow && leTabPick) {
         const activeClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-violet-500 dark:bg-purple-500 text-white shadow-sm transition';
@@ -1370,39 +1425,16 @@
         `;
       }).join('');
 
-      if (!html && filterOnlyFeasible) {
-        container.innerHTML = `
-          <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 text-center border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-            <p class="text-base font-bold text-slate-900 dark:text-white">No Low-Energy anchors picked yet</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-              Pick the reminders that feel doable on a low-energy day, or restore your core 3 (water, sunlight, 22:30 shutdown).
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button
-                type="button"
-                onclick="setLowEnergyPickMode(true)"
-                class="px-4 py-2 rounded-xl text-xs font-semibold bg-anchor-600 hover:bg-anchor-700 text-white transition"
-              >
-                Pick Feasible Items
-              </button>
-              <button
-                type="button"
-                onclick="resetCoreLowEnergy()"
-                class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
-              >
-                Reset Core 3
-              </button>
-            </div>
-          </div>
-        `;
-        return;
-      }
+      const otherDaysCount = state.items.filter(item => !isItemActiveToday(item, todayIndex)).length;
+      const otherDaysHtml = otherDaysCount > 0
+        ? `<p class="pt-2 text-center text-[11px] font-medium text-purple-800/65 dark:text-violet-300/65">${otherDaysCount} ${otherDaysCount === 1 ? 'reminder is' : 'reminders are'} scheduled for other days of the week.</p>`
+        : '';
 
-      container.innerHTML = html || `
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 text-center text-sm text-slate-500">
-          No anchors match the current filter.
+      container.innerHTML = (html || `
+        <div class="bg-white dark:bg-[#221a33] rounded-2xl p-6 text-center border border-purple-200/75 dark:border-purple-900/80 text-xs text-purple-900/65 dark:text-purple-200/70">
+          No reminders match this filter today.
         </div>
-      `;
+      `) + otherDaysHtml;
 
       bindSwipeGestures();
       bindDragReorder();
@@ -1420,7 +1452,7 @@
         let startY = 0;
         let baseX = 0;
         let currentX = 0;
-        let locked = null; // null | 'horizontal' | 'vertical'
+        let locked = null;
 
         content.addEventListener('touchstart', e => {
           if (e.touches.length !== 1) return;
@@ -1459,13 +1491,9 @@
           if (e.cancelable) e.preventDefault();
 
           const raw = baseX + dx;
-          if (raw >= 0) {
-            currentX = 0;
-          } else if (raw >= MAX_X) {
-            currentX = raw;
-          } else {
-            currentX = MAX_X + (raw - MAX_X) * 0.25;
-          }
+          if (raw >= 0) currentX = 0;
+          else if (raw >= MAX_X) currentX = raw;
+          else currentX = MAX_X + (raw - MAX_X) * 0.25;
           content.style.transform = `translateX(${currentX}px)`;
         }, { passive: false });
 
@@ -1587,9 +1615,7 @@
 
     function toggleLowEnergyMode() {
       state.lowEnergyMode = !state.lowEnergyMode;
-      if (!state.lowEnergyMode) {
-        state.lowEnergyPickMode = false;
-      }
+      if (!state.lowEnergyMode) state.lowEnergyPickMode = false;
       persistState();
       renderAll();
       showToast(state.lowEnergyMode ? 'Low-Energy Mode ON' : 'Showing all anchors');
@@ -1609,18 +1635,6 @@
       persistState();
       renderAll();
       showToast(next ? 'Added to Low-Energy' : 'Removed from Low-Energy');
-    }
-
-    function resetCoreLowEnergy() {
-      const coreIds = new Set(['m1', 'm2', 'e8']);
-      state.items = state.items.map(item => {
-        const isCore = coreIds.has(item.id);
-        return { ...item, lowEnergy: isCore, core: isCore };
-      });
-      state.lowEnergyPickMode = false;
-      persistState();
-      renderAll();
-      showToast('Restored core 3 Low-Energy anchors');
     }
 
     function setSteps(value) {
@@ -1755,26 +1769,6 @@
     }
 
     function openInstallModal() {
-      document.getElementById('install-modal').classList.remove('hidden');
-      const modal = document.getElementById('watch-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeWatchModal() {
-      const modal = document.getElementById('watch-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function applyWatchSteps() {
-      const val = parseInt(document.getElementById('watch-steps-input').value, 10);
-      setSteps(Number.isFinite(val) ? val : 0);
-      closeWatchModal();
-      showToast('Steps synced');
-    }
-
-    function openInstallModal() {
       const modal = document.getElementById('install-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1860,7 +1854,6 @@
       }
     });
 
-    // Synchronous initial render
     renderAll();
     if (state._didResetToday) {
       showToast('Fresh day: checkmarks & steps reset');
