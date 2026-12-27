@@ -3,2042 +3,1919 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c5dfa" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Daily Anchor" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Daily Anchor</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'media',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'SF Pro Text', 'Segoe UI', 'Roboto', 'sans-serif']
-          },
-          colors: {
-            anchor: {
-              50: '#f5f3ff',
-              100: '#ede9fe',
-              200: '#ddd6fe',
-              300: '#c4b5fd',
-              400: '#a78bfa',
-              500: '#8b5cf6',
-              600: '#7c3aed',
-              700: '#6d28d9'
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
+    /* Design tokens: lavender & purple-plum theme with automatic dark mode */
+    :root {
+      --bg: #f5f2ff;
+      --surface: #ffffff;
+      --surface-2: #ede8ff;
+      --surface-3: #e3dcff;
+      --text: #1f1733;
+      --muted: #655b80;
+      --border: #d9cff8;
+      --accent: #7c5dfa;
+      --accent-soft: rgba(124, 93, 250, 0.14);
+      --accent-strong: #6342e8;
+      --danger: #d94862;
+      --danger-soft: rgba(217, 72, 98, 0.14);
+      --calm: #3b9e7a;
+      --tight: #d18b26;
+      --sharp: #d94862;
+      --drawer-w: min(320px, 84vw);
+      --shadow: 0 10px 30px rgba(45, 29, 92, 0.10);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #120e1c;
+        --surface: #1c162b;
+        --surface-2: #261e3b;
+        --surface-3: #31274d;
+        --text: #f3efff;
+        --muted: #b0a3d1;
+        --border: #3a2e5c;
+        --accent: #9b82ff;
+        --accent-soft: rgba(155, 130, 255, 0.18);
+        --accent-strong: #b49eff;
+        --danger: #ff6b86;
+        --danger-soft: rgba(255, 107, 134, 0.18);
+        --shadow: 0 12px 32px rgba(5, 3, 12, 0.55);
+      }
+    }
+
     * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
       overflow-x: hidden;
     }
 
-    .swipe-shell {
-      position: relative;
-      overflow: hidden;
-      border-radius: 16px;
-    }
-
-    .swipe-action {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: 88px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      background: #ef4444;
-      color: #ffffff;
+    /* Quick Menu Backdrop & Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 9, 28, 0.52);
+      backdrop-filter: blur(4px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.15s ease;
-      z-index: 1;
-      border: none;
+      transition: opacity 0.26s ease;
+      z-index: 60;
     }
-
-    .swipe-shell.is-swiping .swipe-action,
-    .swipe-shell.is-open .swipe-action {
+    .drawer-backdrop.open {
       opacity: 1;
       pointer-events: auto;
     }
 
-    .swipe-content {
-      position: relative;
-      z-index: 2;
-      transform: translateX(0px);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-      touch-action: pan-y;
-      will-change: transform;
+    .quick-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--drawer-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      padding: calc(18px + var(--safe-top)) 16px calc(18px + var(--safe-bottom));
+      gap: 14px;
+    }
+    .quick-drawer.open {
+      transform: translateX(0);
     }
 
-    .swipe-shell.is-swiping .swipe-content {
-      transition: none;
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .drag-handle {
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 4px 6px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .brand-lockup:hover {
+      background: var(--accent-soft);
     }
 
-    .dragging-row {
-      opacity: 0.88;
-      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
-      z-index: 30;
+    .drawer-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .drop-target-top {
-      box-shadow: inset 0 3px 0 #8b5cf6;
+    .drawer-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .drawer-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-strong);
     }
 
-    .drop-target-bottom {
-      box-shadow: inset 0 -3px 0 #8b5cf6;
+    .drawer-profile-preview {
+      margin-top: 6px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .drawer-profile-preview strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
     }
 
-    .tab-viewport {
+    .drawer-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drawer-footer-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .lang-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .lang-btn {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: calc(14px + var(--safe-top)) 16px calc(48px + var(--safe-bottom));
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .header-meta {
+      text-align: right;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    /* Primary Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 10px 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 650;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(31, 23, 51, 0.08);
+    }
+
+    /* Smooth horizontal slide panes */
+    .slide-viewport {
       overflow: hidden;
-      position: relative;
+      width: 100%;
     }
-
-    .tab-track {
+    .slide-track {
       display: flex;
       width: 200%;
-      transform: translateX(0%);
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
+      align-items: flex-start;
     }
-
-    .tab-track.is-daily-log {
-      transform: translateX(-50%);
-    }
-
-    .tab-pane {
+    .slide-pane {
       width: 50%;
-      flex: 0 0 50%;
+      flex-shrink: 0;
       min-width: 0;
-      opacity: 1;
-      transition: opacity 0.24s ease;
     }
-
-    .tab-pane.is-inactive {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-
-    .tab-pane.is-collapsed,
-    .subtab-pane.is-collapsed {
+    .slide-pane.collapsed {
       max-height: 0;
       overflow: hidden;
       opacity: 0;
       pointer-events: none;
     }
 
-    .subtab-viewport {
-      overflow: hidden;
-      position: relative;
-    }
-
-    .subtab-track {
+    .toolbar-row {
       display: flex;
-      width: 200%;
-      transform: translateX(0%);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
     }
 
-    .subtab-track.is-scores {
-      transform: translateX(-50%);
-    }
-
-    .subtab-pane {
-      width: 50%;
-      flex: 0 0 50%;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
       min-width: 0;
-      opacity: 1;
-      transition: opacity 0.22s ease;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn.soft {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent-strong);
+    }
+    .btn.soft.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+    .btn.icon-only {
+      padding: 8px 10px;
     }
 
-    .subtab-pane.is-inactive {
-      opacity: 0.45;
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .steps-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .steps-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .steps-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .steps-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .category-block {
+      margin-bottom: 16px;
+    }
+    .category-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 8px 4px;
+    }
+
+    /* Isolated Swipe + Reorder Row */
+    .swipe-shell {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      margin-bottom: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .swipe-action {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 92px;
+      background: var(--danger);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+    }
+    .swipe-content {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      background: var(--surface);
+      transform: translateX(0);
+      transition: transform 0.22s ease;
+      z-index: 2;
+    }
+    .swipe-shell.open .swipe-content {
+      transform: translateX(-92px);
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid var(--accent);
+      background: transparent;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .check-btn.done {
+      background: var(--accent);
+    }
+
+    .row-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .row-title {
+      font-weight: 650;
+      font-size: 0.96rem;
+      line-height: 1.3;
+    }
+    .row-title.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .row-desc {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.38;
+      white-space: pre-line;
+      cursor: pointer;
+    }
+    .row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      align-items: center;
+    }
+    .pill {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .select-square {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      background: var(--surface);
+      display: none;
+      place-items: center;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .select-mode .select-square {
+      display: grid;
+    }
+    .select-square.checked {
+      background: var(--accent);
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--muted);
+      padding: 6px 4px;
+      user-select: none;
+      touch-action: none;
+      font-size: 1rem;
+    }
+
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sub-tab-btn {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-strong);
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+
+    .score-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .score-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .score-pill {
+      padding: 8px 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .score-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .journal-item {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .journal-time {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .footer-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 9, 28, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
       pointer-events: none;
+      transition: all 0.24s ease;
+      z-index: 120;
+      box-shadow: var(--shadow);
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      .tab-track,
-      .tab-pane,
-      .subtab-track,
-      .subtab-pane {
-        transition: none;
-      }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
-<body class="bg-[#f7f5fb] dark:bg-[#120e1c] text-slate-900 dark:text-purple-50 antialiased">
-  <div id="app" class="max-w-xl mx-auto px-4 pt-5">
-    <!-- Header -->
-    <header class="mb-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div
-            class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-400 via-purple-500 to-indigo-600 dark:from-violet-500 dark:via-purple-600 dark:to-fuchsia-900 flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0"
-            aria-hidden="true"
-          >
-            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="5.5" r="2" />
-              <path d="M12 7.5v10.5" />
-              <path d="M9 10.5h6" />
-              <path d="M5.5 14.5a6.5 6.5 0 0 0 13 0" />
-              <path d="M4.5 19.5c2.2-1.2 4.8-1.2 7.5 0s5.3 1.2 7.5 0" stroke-opacity="0.75" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-purple-50">Daily Anchor</h1>
-            <p id="date-label" class="text-sm font-medium text-purple-700/70 dark:text-purple-300/75"></p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            id="low-energy-btn"
-            type="button"
-            onclick="toggleLowEnergyMode()"
-            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition"
-          >
-            Low-Energy: OFF
-          </button>
-        </div>
-      </div>
+<body>
+  <!-- Quick Menu Drawer Backdrop -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
 
-      <!-- Progress summary -->
-      <div class="mt-3.5 bg-white dark:bg-[#221a33] rounded-2xl p-3.5 shadow-sm border border-purple-200/70 dark:border-purple-900/80">
-        <div class="flex items-center justify-between text-xs font-semibold mb-2">
-          <span id="progress-text" class="text-slate-800 dark:text-purple-100">0 / 0 completed</span>
-          <span id="reset-status" class="text-purple-700 dark:text-violet-300">Auto-reset active</span>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-purple-100 dark:bg-[#32264b] overflow-hidden">
-          <div id="progress-bar" class="h-full bg-violet-500 dark:bg-purple-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
-        </div>
-      </div>
-
-      <!-- Low-Energy Mode Control Bar -->
-      <div
-        id="low-energy-bar"
-        class="hidden mt-3 bg-violet-50/90 dark:bg-[#271d3d] border border-violet-200/90 dark:border-purple-800/80 rounded-2xl p-3 transition-all"
-      >
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-purple-900 dark:text-violet-200">
-            Low-Energy Mode
-          </p>
-          <span
-            id="low-energy-count-badge"
-            class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-500 dark:bg-purple-500 text-white"
-          >
-            3 feasible
-          </span>
-        </div>
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/85 dark:bg-[#191326] border border-violet-200/70 dark:border-purple-900/70">
-          <button
-            id="le-tab-show"
-            type="button"
-            onclick="setLowEnergyPickMode(false)"
-            class="py-1.5 px-2 rounded-lg text-xs font-semibold transition"
-          >
-            Show Feasible Only
-          </button>
-          <button
-            id="le-tab-pick"
-            type="button"
-            onclick="setLowEnergyPickMode(true)"
-            class="py-1.5 px-2 rounded-lg text-xs font-semibold transition"
-          >
-            Pick Feasible Items
-          </button>
-        </div>
-        <p id="le-bar-hint" class="mt-2 text-[11px] text-purple-900/75 dark:text-violet-200/75">
-          Showing only reminders marked Low-E.
-        </p>
-      </div>
-    </header>
-
-    <!-- 12,000-Step Tracker Card -->
-    <section class="mb-4 bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/70 dark:border-purple-900/80">
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <div>
-          <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-violet-300">Daily Steps Goal</p>
-          <p class="text-lg font-bold"><span id="steps-count">0</span> <span class="text-xs font-medium text-purple-900/50 dark:text-purple-300/60">/ 12,000</span></p>
-        </div>
-      </div>
-      <div class="w-full h-2 rounded-full bg-purple-100 dark:bg-[#32264b] overflow-hidden mb-3">
-        <div id="steps-bar" class="h-full bg-gradient-to-r from-violet-400 to-fuchsia-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
-      </div>
-      <div class="grid grid-cols-4 gap-2">
-        <button type="button" onclick="adjustSteps(-1000)" class="py-2 rounded-xl text-xs font-semibold bg-violet-100/80 dark:bg-[#31254a] hover:bg-violet-200 dark:hover:bg-[#3d2e5c] text-purple-950 dark:text-purple-100 transition">-1k</button>
-        <button type="button" onclick="adjustSteps(1000)" class="py-2 rounded-xl text-xs font-semibold bg-violet-200/80 dark:bg-purple-900/50 text-purple-900 dark:text-violet-200 hover:bg-violet-300/80 transition">+1k</button>
-        <button type="button" onclick="adjustSteps(2000)" class="py-2 rounded-xl text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition">+2k</button>
-        <button type="button" onclick="setSteps(0)" class="py-2 rounded-xl text-xs font-semibold bg-violet-100/80 dark:bg-[#31254a] text-purple-900/80 dark:text-purple-200 hover:bg-violet-200 dark:hover:bg-[#3d2e5c] transition">Reset</button>
-      </div>
-    </section>
-
-    <!-- Utility Actions -->
-    <section class="mb-4 flex flex-wrap gap-2">
-      <button
-        type="button"
-        onclick="exportICS()"
-        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-violet-100/75 dark:bg-[#221a33] text-purple-950 dark:text-purple-100 border border-violet-200/90 dark:border-purple-800/80 hover:border-violet-400 transition"
-      >
-        Export .ics Reminders
+  <!-- Quick Menu Side Bar -->
+  <aside id="quick-drawer" class="quick-drawer" aria-label="Quick Menu">
+    <div class="drawer-header">
+      <button id="drawer-logo-btn" class="brand-lockup" type="button">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="6" r="2.2" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 8.2V19M8 12h8M6.5 15.5A5.5 5.5 0 0 0 12 19a5.5 5.5 0 0 0 5.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Daily Anchor</span>
       </button>
-      <button
-        type="button"
-        onclick="openInstallModal()"
-        class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold bg-violet-100/75 dark:bg-[#221a33] text-purple-950 dark:text-purple-100 border border-violet-200/90 dark:border-purple-800/80 hover:border-violet-400 transition"
-      >
-        Add to Home Screen
-      </button>
-    </section>
+      <button id="drawer-close-btn" class="btn icon-only" type="button" aria-label="Close">✕</button>
+    </div>
 
-    <!-- Primary Tab Bar: Reminders vs Daily Log -->
-    <nav
-      aria-label="Primary sections"
-      class="mb-5 grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-[#221a33] border border-purple-200/75 dark:border-purple-900/80 shadow-sm"
-    >
-      <button
-        id="tab-reminders"
-        type="button"
-        onclick="setActiveTab('reminders')"
-        class="py-2.5 px-3 rounded-xl text-xs font-bold transition"
-      >
-        Reminders
+    <nav class="drawer-nav">
+      <button id="nav-home-btn" class="drawer-btn active" type="button">
+        <span data-i18n="navHome">Home</span>
+        <span>→</span>
       </button>
-      <button
-        id="tab-daily-log"
-        type="button"
-        onclick="setActiveTab('daily-log')"
-        class="py-2.5 px-3 rounded-xl text-xs font-bold transition"
-      >
-        Daily Log
+      <button id="nav-settings-btn" class="drawer-btn" type="button">
+        <span data-i18n="navSettings">User Settings</span>
+        <span>→</span>
       </button>
     </nav>
 
-    <!-- Sliding Viewport for Primary Tabs -->
-    <div class="tab-viewport">
-      <div id="primary-tab-track" class="tab-track">
-        <!-- Reminders View -->
-        <main id="reminders-view" class="tab-pane">
-          <div class="mb-3.5 flex items-center justify-end gap-2">
-            <button
-              id="select-reminders-btn"
-              type="button"
-              onclick="toggleReminderSelectMode()"
-              class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#221a33] border border-purple-200/80 dark:border-purple-800/80 text-purple-950 dark:text-purple-100 hover:border-violet-400 transition"
-            >
-              Select
-            </button>
-            <button
-              id="delete-selected-reminders-btn"
-              type="button"
-              onclick="deleteSelectedReminders()"
-              class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition"
-            >
-              Delete (0)
-            </button>
-            <button
-              type="button"
-              onclick="openAddModal()"
-              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white shadow-sm transition"
-            >
-              + Add Reminders
-            </button>
-          </div>
-          <div id="categories-container" class="space-y-5"></div>
-        </main>
+    <div id="drawer-profile-preview" class="drawer-profile-preview"></div>
 
-        <!-- Daily Log View -->
-        <section id="daily-log-view" class="tab-pane is-inactive is-collapsed space-y-4">
-          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-violet-100/80 dark:bg-[#1b1429] border border-violet-200/80 dark:border-purple-900/80">
-            <button
-              id="subtab-journal"
-              type="button"
-              onclick="setDailyLogSubTab('journal')"
-              class="py-2 px-3 rounded-lg text-xs font-semibold transition"
-            >
-              Journal
-            </button>
-            <button
-              id="subtab-scores"
-              type="button"
-              onclick="setDailyLogSubTab('scores')"
-              class="py-2 px-3 rounded-lg text-xs font-semibold transition"
-            >
-              Wellness Score
-            </button>
-          </div>
+    <div class="drawer-footer">
+      <div class="drawer-footer-label" data-i18n="languageLabel">Language</div>
+      <div class="lang-row">
+        <button id="lang-en-btn" class="lang-btn" type="button">English</button>
+        <button id="lang-pt-btn" class="lang-btn" type="button">Português</button>
+      </div>
+    </div>
+  </aside>
 
-          <div class="subtab-viewport">
-            <div id="daily-log-subtab-track" class="subtab-track">
-              <div id="journal-panel" class="subtab-pane space-y-3.5">
-                <form onsubmit="addJournalEntry(event)" class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-violet-300">
-                      How are you feeling right now?
-                    </h2>
-                    <span id="journal-count-badge" class="text-[11px] font-semibold text-purple-700/75 dark:text-violet-300/75">0 entries</span>
-                  </div>
-                  <textarea
-                    id="journal-input"
-                    rows="3"
-                    placeholder="Quick note, energy dip, training vibe, or brain-dump..."
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"
-                  ></textarea>
-                  <div class="flex justify-end">
-                    <button
-                      type="submit"
-                      class="px-4 py-2 rounded-xl text-xs font-bold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
-                    >
-                      Save Entry
-                    </button>
-                  </div>
-                </form>
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <header class="top-header">
+      <button id="header-logo-btn" class="brand-lockup" type="button" aria-expanded="false" aria-controls="quick-drawer">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="9" fill="var(--accent-soft)"/>
+          <circle cx="14" cy="7.5" r="2.2" stroke="var(--accent)" stroke-width="2"/>
+          <path d="M14 9.7V21.5M9.5 13.8h9M7.8 17.5A6.2 6.2 0 0 0 14 21.5a6.2 6.2 0 0 0 6.2-4" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Daily Anchor</span>
+      </button>
+      <div class="header-meta">
+        <div id="date-label"></div>
+        <div id="greeting-label"></div>
+      </div>
+    </header>
 
-                <div id="journal-entries-list" class="space-y-2.5"></div>
+    <!-- HOME VIEW -->
+    <main id="home-view">
+      <div class="tab-bar" role="tablist">
+        <button id="tab-reminders" class="tab-btn active" type="button" data-i18n="tabReminders">Reminders</button>
+        <button id="tab-log" class="tab-btn" type="button" data-i18n="tabLog">Daily Log</button>
+      </div>
+
+      <div class="slide-viewport">
+        <div id="main-track" class="slide-track">
+          <!-- Pane 1: Reminders -->
+          <section id="reminders-pane" class="slide-pane">
+            <div class="toolbar-row">
+              <button id="add-reminder-btn" class="btn primary" type="button" data-i18n="addReminder">+ Add Reminders</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="low-energy-btn" class="btn soft" type="button" data-i18n="lowEnergyMode">Low-Energy Mode</button>
+                <button id="all-days-btn" class="btn" type="button" data-i18n="showAllDays">All Days</button>
+                <button id="select-reminders-btn" class="btn" type="button" data-i18n="select">Select</button>
+                <button id="delete-selected-reminders-btn" class="btn danger" type="button" style="display:none;"></button>
               </div>
+            </div>
 
-              <div id="scores-panel" class="subtab-pane is-inactive is-collapsed space-y-3">
-                <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 flex items-center justify-between gap-3">
-                  <div>
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-violet-300">Daily Well-Being Average</p>
-                    <p class="text-xs text-purple-900/65 dark:text-purple-200/70">1 = Very low &middot; 5 = Very high</p>
+            <div class="card">
+              <div class="steps-header">
+                <strong data-i18n="stepsTitle">Daily Steps Goal (12,000)</strong>
+                <span id="steps-count-label">0 / 12,000</span>
+              </div>
+              <div class="steps-bar"><div id="steps-fill" class="steps-fill" style="width:0%"></div></div>
+              <div class="steps-actions">
+                <button class="btn" type="button" data-step="-1000">-1k</button>
+                <button class="btn" type="button" data-step="1000">+1k</button>
+                <button class="btn" type="button" data-step="2000">+2k</button>
+                <button id="reset-day-btn" class="btn soft" type="button" data-i18n="resetDay">Reset Day</button>
+              </div>
+            </div>
+
+            <div id="categories-container"></div>
+            <div id="other-days-footer" class="footer-note"></div>
+          </section>
+
+          <!-- Pane 2: Daily Log -->
+          <section id="log-pane" class="slide-pane collapsed">
+            <div class="sub-tabs">
+              <button id="subtab-journal" class="sub-tab-btn active" type="button" data-i18n="subJournal">Journal</button>
+              <button id="subtab-wellness" class="sub-tab-btn" type="button" data-i18n="subWellness">Wellness Score</button>
+            </div>
+
+            <div class="slide-viewport">
+              <div id="log-track" class="slide-track">
+                <!-- Sub-pane: Journal -->
+                <div id="journal-pane" class="slide-pane">
+                  <div class="card">
+                    <div class="field-group">
+                      <label class="field-label" for="journal-input" data-i18n="journalLabel">Quick check-in note</label>
+                      <textarea id="journal-input" rows="3" data-i18n-placeholder="journalPlaceholder" placeholder="How is your energy, focus, or body feeling right now?"></textarea>
+                    </div>
+                    <button id="save-journal-btn" class="btn primary" type="button" data-i18n="saveEntry">Save Entry</button>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span id="likert-avg-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-violet-500 dark:bg-purple-500 text-white">
-                      &mdash; / 5
-                    </span>
-                    <button
-                      type="button"
-                      onclick="openLikertModal()"
-                      class="px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
-                    >
-                      + Add Well-Being Score
-                    </button>
-                    <button
-                      id="select-scores-btn"
-                      type="button"
-                      onclick="toggleScoreSelectMode()"
-                      class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-[#181226] border border-purple-200/80 dark:border-purple-800/80 text-purple-950 dark:text-purple-100 hover:border-violet-400 transition"
-                    >
-                      Select
-                    </button>
-                    <button
-                      id="delete-selected-scores-btn"
-                      type="button"
-                      onclick="deleteSelectedScores()"
-                      class="hidden px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition"
-                    >
-                      Delete (0)
-                    </button>
-                  </div>
+                  <div id="journal-list"></div>
                 </div>
 
-                <div id="likert-metrics-list" class="space-y-2.5"></div>
-                <div id="restore-default-scores-wrap" class="hidden pt-1 text-center">
-                  <button
-                    type="button"
-                    onclick="restoreDefaultLikertMetrics()"
-                    class="text-xs font-semibold text-purple-700 dark:text-violet-300 hover:underline"
-                  >
-                    Restore default wellness scales
-                  </button>
+                <!-- Sub-pane: Wellness Score -->
+                <div id="wellness-pane" class="slide-pane collapsed">
+                  <div class="toolbar-row">
+                    <span id="wellness-avg-badge" class="pill active"></span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button id="add-score-btn" class="btn primary" type="button" data-i18n="addScore">+ Add Score</button>
+                      <button id="select-scores-btn" class="btn" type="button" data-i18n="select">Select</button>
+                      <button id="delete-selected-scores-btn" class="btn danger" type="button" style="display:none;"></button>
+                    </div>
+                  </div>
+                  <div id="wellness-list"></div>
+                  <div id="restore-scales-wrap" style="display:none; text-align:center; margin-top:10px;">
+                    <button id="restore-scales-btn" class="btn soft" type="button" data-i18n="restoreScales">Restore default scales</button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- USER SETTINGS VIEW (Mutually exclusive with Home) -->
+    <section id="settings-view" style="display:none;">
+      <div class="card">
+        <h2 style="margin:0 0 12px 0; font-size:1.15rem;" data-i18n="settingsTitle">User Settings</h2>
+        <div class="field-group">
+          <label class="field-label" for="profile-name" data-i18n="nameLabel">Name (optional)</label>
+          <input id="profile-name" type="text" data-i18n-placeholder="namePlaceholder" placeholder="e.g., Alex" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="profile-dob" data-i18n="dobLabel">Date of birth (optional)</label>
+          <input id="profile-dob" type="date" />
+          <div id="age-readout" class="field-hint"></div>
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button id="save-profile-btn" class="btn primary" type="button" data-i18n="saveProfile">Save Settings</button>
+          <button id="back-home-btn" class="btn" type="button" data-i18n="backHome">Back to Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Reminder Modal -->
+  <div id="reminder-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="reminder-modal-title" style="margin:0 0 12px 0;"></h3>
+      <div class="field-group">
+        <label class="field-label" for="rem-title" data-i18n="titleLabel">Title</label>
+        <input id="rem-title" type="text" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="rem-desc" data-i18n="descLabel">Description / notes</label>
+        <textarea id="rem-desc" rows="3"></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="rem-cat" data-i18n="timeOfDayLabel">Time of day</label>
+        <select id="rem-cat">
+          <option value="morning"></option>
+          <option value="midday"></option>
+          <option value="movement"></option>
+          <option value="evening"></option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="rem-time" data-i18n="timeLabel">Time</label>
+        <input id="rem-time" type="time" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-i18n="daysLabel">Active days</label>
+        <div id="rem-days-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+      <div class="field-group">
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+          <input id="rem-low-energy" type="checkbox" />
+          <span data-i18n="lowEnergyFeasible">Low-energy feasible</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="rem-cancel-btn" class="btn" type="button" data-i18n="cancel">Cancel</button>
+        <button id="rem-save-btn" class="btn primary" type="button" data-i18n="save">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Banner -->
-  <div
-    id="toast"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-purple-950 dark:bg-violet-200 text-violet-50 dark:text-purple-950 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"
-  ></div>
-
-  <!-- Add / Edit Anchor Modal -->
-  <div id="anchor-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85">
-      <div class="flex items-center justify-between mb-4">
-        <h2 id="anchor-modal-title" class="text-lg font-bold text-slate-900 dark:text-purple-50">Edit Anchor</h2>
-        <button type="button" onclick="closeAnchorModal()" class="text-sm font-semibold text-purple-700 dark:text-violet-300 hover:text-purple-950 dark:hover:text-white">Done</button>
+  <!-- Add Wellness Score Modal -->
+  <div id="score-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 style="margin:0 0 12px 0;" data-i18n="addScoreTitle">Add Wellness Score</h3>
+      <div class="field-group">
+        <label class="field-label" for="score-name" data-i18n="scoreNameLabel">Scale name</label>
+        <input id="score-name" type="text" data-i18n-placeholder="scoreNamePlaceholder" placeholder="e.g., Focus, Elbow comfort" />
       </div>
-      <form id="anchor-form" onsubmit="saveAnchorForm(event)" class="space-y-3.5">
-        <input type="hidden" id="anchor-id" />
-        <div>
-          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Title</label>
-          <input id="anchor-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Description / Notes</label>
-          <textarea id="anchor-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"></textarea>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Category</label>
-            <select id="anchor-category" class="w-full px-3 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500">
-              <option value="Morning">Morning</option>
-              <option value="Midday & Afternoon">Midday & Afternoon</option>
-              <option value="Movement, Training & Recovery">Movement, Training & Recovery</option>
-              <option value="Evening & Sleep">Evening & Sleep</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Reminder Time</label>
-            <input id="anchor-time" type="time" class="w-full px-3 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500" />
-          </div>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75">Active Days</label>
-            <div class="flex items-center gap-1.5 text-[11px] font-semibold">
-              <button type="button" onclick="applyDayPreset('all')" class="px-2 py-0.5 rounded-md bg-violet-100 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">Every day</button>
-              <button type="button" onclick="applyDayPreset('weekdays')" class="px-2 py-0.5 rounded-md bg-violet-100 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">Weekdays</button>
-              <button type="button" onclick="applyDayPreset('weekends')" class="px-2 py-0.5 rounded-md bg-violet-100 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">Weekends</button>
-            </div>
-          </div>
-          <div id="anchor-days-picker" class="grid grid-cols-7 gap-1.5">
-            <button type="button" data-day="0" onclick="toggleFormDay(0)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Sun</button>
-            <button type="button" data-day="1" onclick="toggleFormDay(1)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Mon</button>
-            <button type="button" data-day="2" onclick="toggleFormDay(2)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Tue</button>
-            <button type="button" data-day="3" onclick="toggleFormDay(3)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Wed</button>
-            <button type="button" data-day="4" onclick="toggleFormDay(4)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Thu</button>
-            <button type="button" data-day="5" onclick="toggleFormDay(5)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Fri</button>
-            <button type="button" data-day="6" onclick="toggleFormDay(6)" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Sat</button>
-          </div>
-        </div>
-        <label class="flex items-center gap-2.5 text-sm font-medium pt-1 text-slate-800 dark:text-purple-100">
-          <input id="anchor-core" type="checkbox" class="w-4 h-4 accent-violet-600 rounded" />
-          <span>Mark as Low-Energy feasible</span>
-        </label>
-        <div class="flex items-center gap-2 pt-2">
-          <button
-            id="anchor-delete-btn"
-            type="button"
-            onclick="deleteFromModal()"
-            class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 transition"
-          >
-            Delete
-          </button>
-          <button type="button" onclick="closeAnchorModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-purple-100/80 dark:bg-[#181226] text-purple-950 dark:text-purple-100 transition">
-            Cancel
-          </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-violet-500 hover:bg-violet-600 text-white transition">
-            Save
-          </button>
-        </div>
-      </form>
+      <div class="field-group">
+        <label class="field-label" for="score-mode" data-i18n="scaleTypeLabel">Scale type</label>
+        <select id="score-mode">
+          <option value="scale" data-i18n="scale1to5">1–5 Scale</option>
+          <option value="comfort" data-i18n="scaleComfort">Comfort colour (Calm / Tight / Sharp)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="score-cancel-btn" class="btn" type="button" data-i18n="cancel">Cancel</button>
+        <button id="score-save-btn" class="btn primary" type="button" data-i18n="save">Save</button>
+      </div>
     </div>
   </div>
 
   <!-- Confirm Delete Modal -->
-  <div id="delete-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-sm bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85 space-y-4">
-      <h2 id="delete-modal-label" class="text-base font-bold text-slate-900 dark:text-purple-50">Delete reminder?</h2>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="cancelDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-purple-100/80 dark:bg-[#181226] text-purple-950 dark:text-purple-100 transition">
-          Cancel
-        </button>
-        <button type="button" onclick="confirmDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
-          Delete
-        </button>
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px 0;" data-i18n="confirmDeleteTitle">Remove reminder?</h3>
+      <p id="confirm-delete-msg" style="margin:0; color:var(--muted); font-size:0.92rem;"></p>
+      <div class="modal-actions">
+        <button id="confirm-cancel-btn" class="btn" type="button" data-i18n="cancel">Cancel</button>
+        <button id="confirm-ok-btn" class="btn danger" type="button" data-i18n="delete">Delete</button>
       </div>
     </div>
   </div>
 
-  <!-- Add Custom Well-Being Score Modal -->
-  <div id="likert-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-900 dark:text-purple-50">Add Well-Being Score</h2>
-        <button type="button" onclick="closeLikertModal()" class="text-sm font-semibold text-purple-700 dark:text-violet-300 hover:text-purple-950 dark:hover:text-white">Close</button>
-      </div>
-      <form onsubmit="saveCustomLikertMetric(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Score Name</label>
-          <input
-            id="likert-label-input"
-            type="text"
-            required
-            placeholder="e.g., Focus, Elbow Pain, Stress"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Measuring Style</label>
-          <select
-            id="likert-scale-input"
-            class="w-full px-3 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500"
-          >
-            <option value="scale">1–5 Scale (1 = low, 5 = high)</option>
-            <option value="comfort">Comfort Colour (Calm, Tight, Sharp)</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-purple-900/70 dark:text-purple-200/75 mb-1">Short Prompt (optional)</label>
-          <input
-            id="likert-hint-input"
-            type="text"
-            placeholder="e.g., How sharp was your attention today?"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-purple-50/80 dark:bg-[#181226] border border-purple-200/70 dark:border-purple-900/70 text-sm outline-none focus:ring-2 focus:ring-violet-500"
-          />
-        </div>
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="closeLikertModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-purple-100/80 dark:bg-[#181226] text-purple-950 dark:text-purple-100 transition">
-            Cancel
-          </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-violet-500 hover:bg-violet-600 text-white transition">
-            Add Metric
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Add to Home Screen Modal -->
-  <div id="install-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md bg-white dark:bg-[#221a33] rounded-3xl p-5 shadow-2xl border border-purple-200/80 dark:border-purple-900/85 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-900 dark:text-purple-50">Add to Home Screen</h2>
-        <button type="button" onclick="closeInstallModal()" class="text-sm font-semibold text-purple-700 dark:text-violet-300">Close</button>
-      </div>
-      <ol class="list-decimal list-inside text-sm text-purple-950/80 dark:text-purple-200/85 space-y-2">
-        <li>Open <strong>index.html</strong> in Safari on your iPhone.</li>
-        <li>Tap the <strong>Share</strong> button (square with up arrow).</li>
-        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-        <li>Tap <strong>Add</strong> to launch Daily Anchor full-screen.</li>
-      </ol>
-    </div>
-  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const STORAGE_KEY = 'daily_anchor_state_v3';
-    const LOG_STORAGE_KEY = 'daily_anchor_logs_v1';
-    const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
-    const WEEKDAY_DAYS = [1, 2, 3, 4, 5];
-    const WEEKEND_DAYS = [0, 6];
-    const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const CATEGORIES = [
-      'Morning',
-      'Midday & Afternoon',
-      'Movement, Training & Recovery',
-      'Evening & Sleep'
-    ];
-    const DEFAULT_ITEMS = [
-      { id: 'm1', title: 'Drink one glass of water', description: 'Before coffee or meds—keep a cup by the bed', category: 'Morning', time: '07:30', days: [...ALL_DAYS], core: true, checked: false },
-      { id: 'm2', title: 'Get 5–10 min of sunlight in your face', description: "Outside is best, even if it's cloudy", category: 'Morning', time: '08:00', days: [...ALL_DAYS], core: true, checked: false },
-      { id: 'm3', title: 'Eat something with protein', description: 'Low-effort counts: yogurt, eggs, cheese toast, or a shake', category: 'Morning', time: '08:30', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 'a1', title: 'No coffee or caffeine after 12h00', description: 'Switch to water, herbal tea, or decaf', category: 'Midday & Afternoon', time: '12:00', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 'a2', title: 'One 5-minute movement reset', description: 'A quick walk, stretching, or pacing while on a call', category: 'Midday & Afternoon', time: '15:00', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 'a3', title: 'Brain-dump 1–2 loose thoughts', description: 'Write down anything nagging at you so it leaves your head', category: 'Midday & Afternoon', time: '16:30', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 't1', title: 'Stay hydrated across the day', description: 'Refill a big bottle at set anchors (breakfast, lunch, pre-WOD)', category: 'Movement, Training & Recovery', time: '11:00', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 't2', title: 'Walk toward 12,000 steps', description: "Stack short loops onto errands or post-meal walks so it doesn't all wait till 20h00", category: 'Movement, Training & Recovery', time: '18:00', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 't3', title: 'Run slot (2x/week: 1 distance/time, 1 sprints/sets)', description: 'Check off on your two running days; swap for active recovery on rest days', category: 'Movement, Training & Recovery', time: '17:30', days: [2, 4], core: false, checked: false },
-      { id: 't4', title: 'CrossFit Open prep session', description: 'Most non-run training days—cap intensity if elbow flares', category: 'Movement, Training & Recovery', time: '17:30', days: [1, 3, 5, 6], core: false, checked: false },
-      { id: 't5', title: 'Apply elbow tendinitis ointment', description: 'Pair with an existing anchor (e.g. post-shower or before 22h30 shutdown)', category: 'Movement, Training & Recovery', time: '22:00', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 'e6', title: 'Dim overhead lights 1 hour before bed', description: 'Switch to a lamp around 21h30 to signal wind-down', category: 'Evening & Sleep', time: '21:30', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 'e7', title: 'Charge phone across the room (or face-down)', description: 'Makes doomscrolling harder to start', category: 'Evening & Sleep', time: '22:15', days: [...ALL_DAYS], core: false, checked: false },
-      { id: 'e8', title: 'Shut down screens at 22h30', description: "Set a recurring alarm labeled 'Shut down'", category: 'Evening & Sleep', time: '22:30', days: [...ALL_DAYS], core: true, checked: false }
-    ];
-    const LIKERT_METRICS = [
-      { key: 'sleep', label: 'Sleep & Rest Quality', hint: 'How restored did you wake up?' },
-      { key: 'mood', label: 'General Mood', hint: 'Baseline emotional steadiness today' },
-      { key: 'workout', label: 'Post-Workout Feeling', hint: 'Physical readiness & joint comfort' },
-      { key: 'adherence', label: 'Goal Adherence Satisfaction', hint: 'How good do you feel about today’s anchors?' }
-    ];
-    const LIKERT_LABELS = {
-      1: '1 · Very low',
-      2: '2 · Low',
-      3: '3 · Neutral',
-      4: '4 · Good',
-      5: '5 · Great'
-    };
-    const COMFORT_OPTIONS = [
-      { value: 1, label: 'Calm', dot: 'bg-emerald-500', active: 'bg-emerald-500 text-white border-emerald-500', idle: 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/70' },
-      { value: 2, label: 'Tight', dot: 'bg-amber-400', active: 'bg-amber-400 text-slate-950 border-amber-400', idle: 'bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/70' },
-      { value: 3, label: 'Sharp', dot: 'bg-rose-500', active: 'bg-rose-500 text-white border-rose-500', idle: 'bg-rose-50/80 dark:bg-rose-950/35 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800/70' }
-    ];
+    (function () {
+      'use strict';
 
-    function getLocalDateStr(date = new Date()) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
+      // Isolated localStorage keys
+      const STORAGE_KEYS = {
+        lang: 'daily_anchor_lang_v1',
+        profile: 'daily_anchor_profile_v1',
+        reminders: 'daily_anchor_reminders_v2',
+        logs: 'daily_anchor_logs_v2'
+      };
 
-    function normalizeDays(days) {
-      if (!Array.isArray(days)) return [...ALL_DAYS];
-      const valid = Array.from(
-        new Set(
-          days
-            .map(d => Number(d))
-            .filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
-        )
-      ).sort((a, b) => a - b);
-      return valid.length > 0 ? valid : [...ALL_DAYS];
-    }
+      const CATEGORIES = ['morning', 'midday', 'movement', 'evening'];
+      const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-    function safeWriteStorage(payload) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (_err) {}
-    }
-
-    function createInitialState() {
-      const today = getLocalDateStr();
-      let parsed = null;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) parsed = JSON.parse(raw);
-      } catch (_err) {
-        parsed = null;
-      }
-
-      let state;
-      if (parsed && Array.isArray(parsed.items)) {
-        state = {
-          lastDate: typeof parsed.lastDate === 'string' ? parsed.lastDate : today,
-          lowEnergyMode: Boolean(parsed.lowEnergyMode),
-          lowEnergyPickMode: false,
-          steps: Math.max(0, Number(parsed.steps) || 0),
-          items: parsed.items.map(item => ({
-            id: String(item.id || ('item_' + Math.random().toString(36).slice(2, 8))),
-            title: String(item.title || 'Untitled'),
-            description: String(item.description || ''),
-            category: CATEGORIES.includes(item.category) ? item.category : 'Morning',
-            time: String(item.time || ''),
-            days: normalizeDays(item.days),
-            core: Boolean(item.lowEnergy !== undefined ? item.lowEnergy : item.core),
-            lowEnergy: Boolean(item.lowEnergy !== undefined ? item.lowEnergy : item.core),
-            checked: Boolean(item.checked)
-          }))
-        };
-      } else {
-        state = {
-          lastDate: today,
-          lowEnergyMode: false,
-          lowEnergyPickMode: false,
-          steps: 0,
-          items: DEFAULT_ITEMS.map(item => ({
-            ...item,
-            days: normalizeDays(item.days),
-            lowEnergy: Boolean(item.core)
-          }))
-        };
-      }
-
-      if (state.lastDate !== today) {
-        state.items = state.items.map(item => ({ ...item, checked: false }));
-        state.steps = 0;
-        state.lastDate = today;
-        state._didResetToday = true;
-      }
-
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const urlSteps = params.get('steps');
-        if (urlSteps !== null && /^\d+$/.test(urlSteps.trim())) {
-          state.steps = Math.min(100000, parseInt(urlSteps.trim(), 10));
-          state._syncedFromUrl = true;
+      // Full EN / PT dictionary (brand name "Daily Anchor" stays untranslated)
+      const I18N = {
+        en: {
+          navHome: 'Home',
+          navSettings: 'User Settings',
+          languageLabel: 'Language',
+          tabReminders: 'Reminders',
+          tabLog: 'Daily Log',
+          subJournal: 'Journal',
+          subWellness: 'Wellness Score',
+          addReminder: '+ Add Reminders',
+          addScore: '+ Add Score',
+          lowEnergyMode: 'Low-Energy Mode',
+          showAllDays: 'All Days',
+          todayOnly: 'Today Only',
+          select: 'Select',
+          cancelSelect: 'Done',
+          deleteSelected: 'Delete ({count})',
+          delete: 'Delete',
+          cancel: 'Cancel',
+          save: 'Save',
+          resetDay: 'Reset Day',
+          stepsTitle: 'Daily Steps Goal (12,000)',
+          cat_morning: 'Morning',
+          cat_midday: 'Midday & Afternoon',
+          cat_movement: 'Movement, Training & Recovery',
+          cat_evening: 'Evening & Sleep',
+          day_sun: 'Sun', day_mon: 'Mon', day_tue: 'Tue', day_wed: 'Wed', day_thu: 'Thu', day_fri: 'Fri', day_sat: 'Sat',
+          lowE: 'Low-E',
+          editReminder: 'Edit Reminder',
+          addReminderTitle: 'Add Reminder',
+          titleLabel: 'Title',
+          descLabel: 'Description / notes',
+          timeOfDayLabel: 'Time of day',
+          timeLabel: 'Time',
+          daysLabel: 'Active days',
+          lowEnergyFeasible: 'Low-energy feasible',
+          journalLabel: 'Quick check-in note',
+          journalPlaceholder: 'How is your energy, focus, or body feeling right now?',
+          saveEntry: 'Save Entry',
+          avgBadge: 'Avg: {avg} / 5',
+          addScoreTitle: 'Add Wellness Score',
+          scoreNameLabel: 'Scale name',
+          scoreNamePlaceholder: 'e.g., Focus, Elbow comfort',
+          scaleTypeLabel: 'Scale type',
+          scale1to5: '1–5 Scale',
+          scaleComfort: 'Comfort colour (Calm / Tight / Sharp)',
+          restoreScales: 'Restore default scales',
+          confirmDeleteTitle: 'Remove reminder?',
+          confirmDeleteMsg: 'This will remove "{title}" from your reminders.',
+          otherDaysFooter: '{count} reminder(s) scheduled for other days.',
+          settingsTitle: 'User Settings',
+          nameLabel: 'Name (optional)',
+          namePlaceholder: 'e.g., Alex',
+          dobLabel: 'Date of birth (optional)',
+          ageValue: 'Current age: {age}',
+          saveProfile: 'Save Settings',
+          backHome: 'Back to Home',
+          profileSaved: 'Settings saved',
+          dayResetToast: 'Day reset',
+          guestProfile: 'Optional profile not set',
+          ageSuffix: '{age} yrs',
+          greeting: 'Hi, {name}',
+          comfortCalm: 'Calm',
+          comfortTight: 'Tight',
+          comfortSharp: 'Sharp',
+          scale_sleep: 'Sleep & Rest',
+          scale_mood: 'General Mood',
+          scale_workout: 'Post-Workout Feeling',
+          scale_adherence: 'Goal Adherence',
+          def_water_title: 'Electrolytes & water',
+          def_water_desc: 'Hydrate before caffeine.',
+          def_sun_title: 'Morning sunlight',
+          def_sun_desc: '5–10 minutes outside.',
+          def_midday_title: 'Midday reset & walk',
+          def_midday_desc: 'Step away from screens.',
+          def_stretch_title: 'Forearm & wrist stretch',
+          def_stretch_desc: '2 minutes + ointment if needed.',
+          def_closing_title: '5-minute Closing Shift',
+          def_closing_desc: 'Kitchen sink, sofa, clothes hoist.',
+          def_shutdown_title: '22:30 shutdown',
+          def_shutdown_desc: 'Brush teeth, remove watch, lights down.'
+        },
+        pt: {
+          navHome: 'Início',
+          navSettings: 'Definições do Utilizador',
+          languageLabel: 'Idioma',
+          tabReminders: 'Lembretes',
+          tabLog: 'Registo Diário',
+          subJournal: 'Diário',
+          subWellness: 'Score de Bem-Estar',
+          addReminder: '+ Adicionar Lembretes',
+          addScore: '+ Adicionar Score',
+          lowEnergyMode: 'Modo Baixa Energia',
+          showAllDays: 'Todos os Dias',
+          todayOnly: 'Apenas Hoje',
+          select: 'Selecionar',
+          cancelSelect: 'Concluir',
+          deleteSelected: 'Eliminar ({count})',
+          delete: 'Eliminar',
+          cancel: 'Cancelar',
+          save: 'Guardar',
+          resetDay: 'Reiniciar Dia',
+          stepsTitle: 'Objetivo de Passos Diários (12.000)',
+          cat_morning: 'Manhã',
+          cat_midday: 'Meio-Dia e Tarde',
+          cat_movement: 'Movimento, Treino e Recuperação',
+          cat_evening: 'Noite e Sono',
+          day_sun: 'Dom', day_mon: 'Seg', day_tue: 'Ter', day_wed: 'Qua', day_thu: 'Qui', day_fri: 'Sex', day_sat: 'Sáb',
+          lowE: 'Baixa-E',
+          editReminder: 'Editar Lembrete',
+          addReminderTitle: 'Adicionar Lembrete',
+          titleLabel: 'Título',
+          descLabel: 'Descrição / notas',
+          timeOfDayLabel: 'Altura do dia',
+          timeLabel: 'Hora',
+          daysLabel: 'Dias ativos',
+          lowEnergyFeasible: 'Viável em baixa energia',
+          journalLabel: 'Nota rápida do dia',
+          journalPlaceholder: 'Como está a tua energia, foco ou corpo agora?',
+          saveEntry: 'Guardar Nota',
+          avgBadge: 'Média: {avg} / 5',
+          addScoreTitle: 'Adicionar Score de Bem-Estar',
+          scoreNameLabel: 'Nome da escala',
+          scoreNamePlaceholder: 'ex.: Foco, Conforto do cotovelo',
+          scaleTypeLabel: 'Tipo de escala',
+          scale1to5: 'Escala 1–5',
+          scaleComfort: 'Cor de conforto (Calmo / Tenso / Agudo)',
+          restoreScales: 'Repor escalas predefinidas',
+          confirmDeleteTitle: 'Remover lembrete?',
+          confirmDeleteMsg: 'Isto vai remover "{title}" dos teus lembretes.',
+          otherDaysFooter: '{count} lembrete(s) agendado(s) noutros dias.',
+          settingsTitle: 'Definições do Utilizador',
+          nameLabel: 'Nome (opcional)',
+          namePlaceholder: 'ex.: Alex',
+          dobLabel: 'Data de nascimento (opcional)',
+          ageValue: 'Idade atual: {age}',
+          saveProfile: 'Guardar Definições',
+          backHome: 'Voltar ao Início',
+          profileSaved: 'Definições guardadas',
+          dayResetToast: 'Dia reiniciado',
+          guestProfile: 'Perfil opcional por definir',
+          ageSuffix: '{age} anos',
+          greeting: 'Olá, {name}',
+          comfortCalm: 'Calmo',
+          comfortTight: 'Tenso',
+          comfortSharp: 'Agudo',
+          scale_sleep: 'Sono e Descanso',
+          scale_mood: 'Humor Geral',
+          scale_workout: 'Sensação Pós-Treino',
+          scale_adherence: 'Adesão aos Objetivos',
+          def_water_title: 'Eletrólitos e água',
+          def_water_desc: 'Hidratar antes da cafeína.',
+          def_sun_title: 'Luz solar da manhã',
+          def_sun_desc: '5–10 minutos no exterior.',
+          def_midday_title: 'Pausa e caminhada a meio do dia',
+          def_midday_desc: 'Afastar dos ecrãs.',
+          def_stretch_title: 'Alongamento de antebraço e pulso',
+          def_stretch_desc: '2 minutos + pomada se necessário.',
+          def_closing_title: 'Turno de Fecho (5 min)',
+          def_closing_desc: 'Lavamão da cozinha, sofá, estendal.',
+          def_shutdown_title: 'Desligar às 22:30',
+          def_shutdown_desc: 'Lavar os dentes, tirar o relógio, luzes.'
         }
-      } catch (_err) {}
+      };
 
-      safeWriteStorage({
-        lastDate: state.lastDate,
-        lowEnergyMode: state.lowEnergyMode,
-        steps: state.steps,
-        items: state.items
+      const DEFAULT_REMINDERS = [
+        { id: 'r1', key: 'water', category: 'morning', time: '07:30', days: [0,1,2,3,4,5,6], lowEnergy: true, done: false, customTitle: '', customDesc: '' },
+        { id: 'r2', key: 'sun', category: 'morning', time: '07:45', days: [0,1,2,3,4,5,6], lowEnergy: true, done: false, customTitle: '', customDesc: '' },
+        { id: 'r3', key: 'midday', category: 'midday', time: '13:00', days: [1,2,3,4,5], lowEnergy: false, done: false, customTitle: '', customDesc: '' },
+        { id: 'r4', key: 'stretch', category: 'movement', time: '18:00', days: [0,1,2,3,4,5,6], lowEnergy: false, done: false, customTitle: '', customDesc: '' },
+        { id: 'r5', key: 'closing', category: 'evening', time: '22:10', days: [0,1,2,3,4,5,6], lowEnergy: false, done: false, customTitle: '', customDesc: '' },
+        { id: 'r6', key: 'shutdown', category: 'evening', time: '22:30', days: [0,1,2,3,4,5,6], lowEnergy: true, done: false, customTitle: '', customDesc: '' }
+      ];
+
+      const DEFAULT_SCALES = [
+        { id: 's_sleep', key: 'scale_sleep', mode: 'scale', hidden: false },
+        { id: 's_mood', key: 'scale_mood', mode: 'scale', hidden: false },
+        { id: 's_workout', key: 'scale_workout', mode: 'scale', hidden: false },
+        { id: 's_adherence', key: 'scale_adherence', mode: 'scale', hidden: false }
+      ];
+
+      function safeRead(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeWrite(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // Ignore storage quota/private mode errors
+        }
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      // Timezone-safe calendar age math (avoids UTC off-by-one shifts)
+      function computeAge(dobStr) {
+        if (!dobStr) return null;
+        const parts = dobStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        const [y, m, d] = parts;
+        const now = new Date();
+        let age = now.getFullYear() - y;
+        const monthDiff = (now.getMonth() + 1) - m;
+        if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < d)) age--;
+        return age >= 0 && age < 130 ? age : null;
+      }
+
+      let lang = localStorage.getItem(STORAGE_KEYS.lang);
+      if (lang !== 'en' && lang !== 'pt') {
+        lang = navigator.language && navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+      }
+
+      let profile = safeRead(STORAGE_KEYS.profile, { name: '', dob: '' });
+
+      let remindersState = safeRead(STORAGE_KEYS.reminders, {
+        date: todayISO(),
+        steps: 0,
+        items: DEFAULT_REMINDERS
+      });
+      if (!Array.isArray(remindersState.items)) {
+        remindersState.items = DEFAULT_REMINDERS.map(it => ({ ...it, days: [...it.days] }));
+      }
+
+      function checkMidnightReset() {
+        const today = todayISO();
+        if (remindersState.date !== today) {
+          remindersState.date = today;
+          remindersState.steps = 0;
+          remindersState.items = remindersState.items.map(it => ({ ...it, done: false }));
+          safeWrite(STORAGE_KEYS.reminders, remindersState);
+        }
+      }
+
+      // Optional ?steps=XXXX URL sync (e.g. from iOS Shortcuts)
+      function applyQuerySteps() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (!params.has('steps')) return;
+          const parsed = Number.parseInt(params.get('steps'), 10);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            remindersState.steps = parsed;
+            safeWrite(STORAGE_KEYS.reminders, remindersState);
+          }
+        } catch {
+          // Ignore malformed URL params
+        }
+      }
+
+      let logsState = safeRead(STORAGE_KEYS.logs, {
+        journal: [],
+        customScales: [],
+        hiddenDefaults: [],
+        scores: {},
+        comforts: {}
       });
 
-      return state;
-    }
+      let activeSection = 'home';     // 'home' | 'settings'
+      let activeTab = 'reminders';      // 'reminders' | 'log'
+      let activeSubTab = 'journal';     // 'journal' | 'wellness'
+      let lowEnergyOnly = false;
+      let showAllDays = false;
+      let selectRemindersMode = false;
+      let selectedReminderIds = new Set();
+      let selectScoresMode = false;
+      let selectedScoreIds = new Set();
+      let editingReminderId = null;
+      let pendingDeleteReminderId = null;
+      let draftDays = [0,1,2,3,4,5,6];
 
-    function createInitialLogsState() {
-      const today = getLocalDateStr();
-      let parsed = null;
-      try {
-        const raw = localStorage.getItem(LOG_STORAGE_KEY);
-        if (raw) parsed = JSON.parse(raw);
-      } catch (_err) {
-        parsed = null;
+      function t(key, vars = {}) {
+        let str = I18N[lang]?.[key] ?? I18N.en[key] ?? key;
+        for (const [k, v] of Object.entries(vars)) {
+          str = str.replaceAll(`{${k}}`, String(v));
+        }
+        return str;
       }
 
-      const customMetrics = Array.isArray(parsed && parsed.customMetrics)
-        ? parsed.customMetrics
-            .filter(m => m && typeof m.key === 'string' && typeof m.label === 'string' && m.label.trim())
-            .map(m => ({
-              key: m.key,
-              label: m.label.trim(),
-              hint: typeof m.hint === 'string' ? m.hint.trim() : 'Custom check-in',
-              mode: m.mode === 'comfort' ? 'comfort' : 'scale',
-              custom: true
-            }))
-        : [];
-
-      const hiddenDefaultMetrics = Array.isArray(parsed && parsed.hiddenDefaultMetrics)
-        ? parsed.hiddenDefaultMetrics.filter(k => typeof k === 'string')
-        : [];
-
-      const days = parsed && typeof parsed.days === 'object' && parsed.days !== null ? parsed.days : {};
-      if (!days[today]) {
-        days[today] = { entries: [], scores: {} };
-      } else {
-        days[today] = {
-          entries: Array.isArray(days[today].entries) ? days[today].entries : [],
-          scores: days[today].scores && typeof days[today].scores === 'object' ? days[today].scores : {}
-        };
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2000);
       }
-      return { customMetrics, hiddenDefaultMetrics, days };
-    }
 
-    let state = createInitialState();
-    let logsState = createInitialLogsState();
-    let activeTab = 'reminders';
-    let dailyLogSubTab = 'journal';
-    let openSwipeShell = null;
-    let pendingDeleteId = null;
-    let activeDrag = null;
-    let toastTimer = null;
-    let formSelectedDays = [...ALL_DAYS];
-    let reminderSelectMode = false;
-    let selectedReminderIds = new Set();
-    let scoreSelectMode = false;
-    let selectedScoreKeys = new Set();
-
-    function persistLogsState() {
-      try {
-        localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logsState));
-      } catch (_err) {}
-    }
-
-    function getAllLikertMetrics() {
-      const hidden = new Set(Array.isArray(logsState.hiddenDefaultMetrics) ? logsState.hiddenDefaultMetrics : []);
-      const defaults = LIKERT_METRICS.filter(m => !hidden.has(m.key));
-      const custom = Array.isArray(logsState.customMetrics) ? logsState.customMetrics : [];
-      return [...defaults, ...custom];
-    }
-
-    function openLikertModal() {
-      const labelInput = document.getElementById('likert-label-input');
-      const scaleInput = document.getElementById('likert-scale-input');
-      const hintInput = document.getElementById('likert-hint-input');
-      if (labelInput) labelInput.value = '';
-      if (scaleInput) scaleInput.value = 'scale';
-      if (hintInput) hintInput.value = '';
-      const modal = document.getElementById('likert-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (labelInput) labelInput.focus();
-    }
-
-    function closeLikertModal() {
-      const modal = document.getElementById('likert-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveCustomLikertMetric(e) {
-      e.preventDefault();
-      const labelInput = document.getElementById('likert-label-input');
-      const scaleInput = document.getElementById('likert-scale-input');
-      const hintInput = document.getElementById('likert-hint-input');
-      const label = labelInput ? labelInput.value.trim() : '';
-      const mode = scaleInput && scaleInput.value === 'comfort' ? 'comfort' : 'scale';
-      const hint = hintInput ? hintInput.value.trim() : '';
-      if (!label) return;
-
-      if (!Array.isArray(logsState.customMetrics)) {
-        logsState.customMetrics = [];
+      function getReminderTitle(item) {
+        if (item.customTitle && item.customTitle.trim()) return item.customTitle.trim();
+        return item.key ? t(`def_${item.key}_title`) : '';
       }
-      logsState.customMetrics.push({
-        key: 'custom_' + Date.now(),
-        label,
-        hint: hint || (mode === 'comfort' ? 'Colour check-in' : 'Custom 1–5 check-in'),
-        mode,
-        custom: true
-      });
-      persistLogsState();
-      closeLikertModal();
-      renderLikertPanel();
-      showToast('Well-being score added');
-    }
 
-    function deleteCustomLikertMetric(metricKey) {
-      const isDefault = LIKERT_METRICS.some(m => m.key === metricKey);
-      if (isDefault) {
-        if (!Array.isArray(logsState.hiddenDefaultMetrics)) {
-          logsState.hiddenDefaultMetrics = [];
-        }
-        if (!logsState.hiddenDefaultMetrics.includes(metricKey)) {
-          logsState.hiddenDefaultMetrics.push(metricKey);
-        }
-      } else {
-        logsState.customMetrics = (logsState.customMetrics || []).filter(m => m.key !== metricKey);
+      function getReminderDesc(item) {
+        if (item.customDesc && item.customDesc.trim()) return item.customDesc.trim();
+        return item.key ? t(`def_${item.key}_desc`) : '';
       }
-      Object.keys(logsState.days || {}).forEach(dateKey => {
-        const day = logsState.days[dateKey];
-        if (day && day.scores && Object.prototype.hasOwnProperty.call(day.scores, metricKey)) {
-          delete day.scores[metricKey];
-        }
-      });
-      persistLogsState();
-      renderLikertPanel();
-      showToast('Score removed');
-    }
 
-    function restoreDefaultLikertMetrics() {
-      logsState.hiddenDefaultMetrics = [];
-      persistLogsState();
-      renderLikertPanel();
-      showToast('Default scales restored');
-    }
+      function escapeHtml(s) {
+        return String(s || '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
 
-    function toggleReminderSelectMode() {
-      reminderSelectMode = !reminderSelectMode;
-      if (!reminderSelectMode) selectedReminderIds.clear();
-      closeOpenSwipe();
-      renderCategories();
-      updateBulkDeleteButtons();
-    }
-
-    function toggleReminderSelection(id) {
-      if (selectedReminderIds.has(id)) selectedReminderIds.delete(id);
-      else selectedReminderIds.add(id);
-      renderCategories();
-      updateBulkDeleteButtons();
-    }
-
-    function deleteSelectedReminders() {
-      if (selectedReminderIds.size === 0) return;
-      const count = selectedReminderIds.size;
-      state.items = state.items.filter(item => !selectedReminderIds.has(item.id));
-      selectedReminderIds.clear();
-      reminderSelectMode = false;
-      persistState();
-      renderAll();
-      showToast(`Deleted ${count} ${count === 1 ? 'reminder' : 'reminders'}`);
-    }
-
-    function toggleScoreSelectMode() {
-      scoreSelectMode = !scoreSelectMode;
-      if (!scoreSelectMode) selectedScoreKeys.clear();
-      renderLikertPanel();
-      updateBulkDeleteButtons();
-    }
-
-    function toggleScoreSelection(key) {
-      if (selectedScoreKeys.has(key)) selectedScoreKeys.delete(key);
-      else selectedScoreKeys.add(key);
-      renderLikertPanel();
-      updateBulkDeleteButtons();
-    }
-
-    function deleteSelectedScores() {
-      if (selectedScoreKeys.size === 0) return;
-      const keysToDelete = Array.from(selectedScoreKeys);
-      const count = keysToDelete.length;
-
-      keysToDelete.forEach(metricKey => {
-        const isDefault = LIKERT_METRICS.some(m => m.key === metricKey);
-        if (isDefault) {
-          if (!Array.isArray(logsState.hiddenDefaultMetrics)) {
-            logsState.hiddenDefaultMetrics = [];
-          }
-          if (!logsState.hiddenDefaultMetrics.includes(metricKey)) {
-            logsState.hiddenDefaultMetrics.push(metricKey);
-          }
-        } else {
-          logsState.customMetrics = (logsState.customMetrics || []).filter(m => m.key !== metricKey);
-        }
-        Object.keys(logsState.days || {}).forEach(dateKey => {
-          const day = logsState.days[dateKey];
-          if (day && day.scores && Object.prototype.hasOwnProperty.call(day.scores, metricKey)) {
-            delete day.scores[metricKey];
-          }
+      function applyI18n() {
+        document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en';
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          el.textContent = t(el.dataset.i18n);
         });
-      });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          el.placeholder = t(el.dataset.i18nPlaceholder);
+        });
 
-      selectedScoreKeys.clear();
-      scoreSelectMode = false;
-      persistLogsState();
-      renderLikertPanel();
-      showToast(`Removed ${count} ${count === 1 ? 'score' : 'scores'}`);
-    }
+        document.getElementById('lang-en-btn').classList.toggle('active', lang === 'en');
+        document.getElementById('lang-pt-btn').classList.toggle('active', lang === 'pt');
 
-    function updateBulkDeleteButtons() {
-      const remBtn = document.getElementById('select-reminders-btn');
-      const remDelBtn = document.getElementById('delete-selected-reminders-btn');
-      if (remBtn) {
-        remBtn.textContent = reminderSelectMode ? 'Cancel' : 'Select';
-      }
-      if (remDelBtn) {
-        const n = selectedReminderIds.size;
-        remDelBtn.textContent = `Delete (${n})`;
-        remDelBtn.classList.toggle('hidden', !(reminderSelectMode && n > 0));
-      }
+        const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
+        document.getElementById('date-label').textContent = new Intl.DateTimeFormat(locale, {
+          weekday: 'short', day: 'numeric', month: 'short'
+        }).format(new Date());
 
-      const scoreBtn = document.getElementById('select-scores-btn');
-      const scoreDelBtn = document.getElementById('delete-selected-scores-btn');
-      if (scoreBtn) {
-        scoreBtn.textContent = scoreSelectMode ? 'Cancel' : 'Select';
-      }
-      if (scoreDelBtn) {
-        const n = selectedScoreKeys.size;
-        scoreDelBtn.textContent = `Delete (${n})`;
-        scoreDelBtn.classList.toggle('hidden', !(scoreSelectMode && n > 0));
-      }
-    }
+        const cleanName = (profile.name || '').trim();
+        document.getElementById('greeting-label').textContent = cleanName ? t('greeting', { name: cleanName }) : '';
 
-    function getTodayLog() {
-      const today = getLocalDateStr();
-      if (!logsState.days[today]) {
-        logsState.days[today] = { entries: [], scores: {} };
-      }
-      return logsState.days[today];
-    }
+        const catSelect = document.getElementById('rem-cat');
+        CATEGORIES.forEach(c => {
+          const opt = catSelect.querySelector(`option[value="${c}"]`);
+          if (opt) opt.textContent = t(`cat_${c}`);
+        });
 
-    function setActiveTab(tab) {
-      activeTab = tab === 'daily-log' ? 'daily-log' : 'reminders';
-      closeOpenSwipe();
-      renderTabsAndLog();
-    }
+        document.getElementById('all-days-btn').textContent = showAllDays ? t('todayOnly') : t('showAllDays');
+        document.getElementById('low-energy-btn').classList.toggle('active', lowEnergyOnly);
+        document.getElementById('select-reminders-btn').textContent = selectRemindersMode ? t('cancelSelect') : t('select');
+        document.getElementById('select-scores-btn').textContent = selectScoresMode ? t('cancelSelect') : t('select');
 
-    function setDailyLogSubTab(subtab) {
-      dailyLogSubTab = subtab === 'scores' ? 'scores' : 'journal';
-      renderTabsAndLog();
-    }
-
-    function addJournalEntry(e) {
-      e.preventDefault();
-      const input = document.getElementById('journal-input');
-      if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
-
-      const todayLog = getTodayLog();
-      const now = new Date();
-      todayLog.entries.unshift({
-        id: 'log_' + Date.now(),
-        time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text
-      });
-      input.value = '';
-      persistLogsState();
-      renderJournalPanel();
-      showToast('Journal entry saved');
-    }
-
-    function deleteJournalEntry(entryId) {
-      const todayLog = getTodayLog();
-      todayLog.entries = todayLog.entries.filter(entry => entry.id !== entryId);
-      persistLogsState();
-      renderJournalPanel();
-      showToast('Entry removed');
-    }
-
-    function setLikertScore(metricKey, value) {
-      const metric = getAllLikertMetrics().find(m => m.key === metricKey);
-      const maxVal = metric && metric.mode === 'comfort' ? 3 : 5;
-      const score = Number(value);
-      if (!Number.isInteger(score) || score < 1 || score > maxVal) return;
-      const todayLog = getTodayLog();
-      todayLog.scores[metricKey] = score;
-      persistLogsState();
-      renderLikertPanel();
-      showToast('Score saved');
-    }
-
-    function renderJournalPanel() {
-      const todayLog = getTodayLog();
-      const badge = document.getElementById('journal-count-badge');
-      const list = document.getElementById('journal-entries-list');
-      if (badge) {
-        const n = todayLog.entries.length;
-        badge.textContent = `${n} ${n === 1 ? 'entry' : 'entries'}`;
-      }
-      if (!list) return;
-
-      if (todayLog.entries.length === 0) {
-        list.innerHTML = `
-          <div class="bg-white dark:bg-[#221a33] rounded-2xl p-5 text-center border border-purple-200/75 dark:border-purple-900/80 text-xs text-purple-900/60 dark:text-purple-200/65">
-            No journal entries for today yet. Add a quick timestamped note above.
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = todayLog.entries.map(entry => `
-        <article class="bg-white dark:bg-[#221a33] rounded-2xl p-3.5 shadow-sm border border-purple-200/75 dark:border-purple-900/80">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-violet-100/90 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">
-              ${escapeHtml(entry.time || '')}
-            </span>
-            <button
-              type="button"
-              onclick="deleteJournalEntry('${escapeAttr(entry.id)}')"
-              class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline"
-            >
-              Delete
-            </button>
-          </div>
-          <p class="text-sm text-slate-900 dark:text-purple-50 whitespace-pre-line leading-relaxed">${escapeHtml(entry.text)}</p>
-        </article>
-      `).join('');
-    }
-
-    function renderLikertPanel() {
-      const todayLog = getTodayLog();
-      const list = document.getElementById('likert-metrics-list');
-      const avgBadge = document.getElementById('likert-avg-badge');
-      const metrics = getAllLikertMetrics();
-
-      const values = metrics
-        .filter(m => m.mode !== 'comfort')
-        .map(m => Number(todayLog.scores[m.key]))
-        .filter(v => Number.isInteger(v) && v >= 1 && v <= 5);
-
-      if (avgBadge) {
-        if (values.length === 0) {
-          avgBadge.textContent = '— / 5';
-        } else {
-          const avg = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
-          avgBadge.textContent = `${avg} / 5`;
+        if (activeSection === 'settings') {
+          updateAgeReadout();
         }
       }
 
-      if (!list) return;
-
-      list.innerHTML = metrics.map(metric => {
-        const isComfort = metric.mode === 'comfort';
-        const current = Number(todayLog.scores[metric.key]) || 0;
-        const buttons = isComfort
-          ? COMFORT_OPTIONS.map(opt => {
-              const active = current === opt.value;
-              return `
-                <button
-                  type="button"
-                  onclick="setLikertScore('${escapeAttr(metric.key)}', ${opt.value})"
-                  aria-pressed="${active ? 'true' : 'false'}"
-                  class="py-2 px-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${active ? opt.active : opt.idle}"
-                >
-                  <span class="w-2 h-2 rounded-full ${active ? 'bg-current' : opt.dot}"></span>
-                  ${opt.label}
-                </button>
-              `;
-            }).join('')
-          : [1, 2, 3, 4, 5].map(val => {
-              const active = current === val;
-              const cls = active
-                ? 'bg-violet-500 dark:bg-purple-500 text-white border-violet-500 dark:border-purple-500 shadow-xs'
-                : 'bg-purple-50/80 dark:bg-[#181226] text-purple-900 dark:text-purple-200 border-purple-200/80 dark:border-purple-900/80 hover:border-violet-400';
-              return `
-                <button
-                  type="button"
-                  onclick="setLikertScore('${escapeAttr(metric.key)}', ${val})"
-                  aria-pressed="${active ? 'true' : 'false'}"
-                  class="py-2 rounded-xl text-xs font-bold border transition ${cls}"
-                >
-                  ${val}
-                </button>
-              `;
-            }).join('');
-
-        const statusText = isComfort
-          ? (COMFORT_OPTIONS.find(o => o.value === current)?.label || 'Not rated')
-          : (current ? LIKERT_LABELS[current] : 'Not rated');
-
-        const deleteBtn = `<button type="button" onclick="deleteCustomLikertMetric('${escapeAttr(metric.key)}')" class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">Remove</button>`;
-        const isSelected = selectedScoreKeys.has(metric.key);
-        const selectCheckbox = scoreSelectMode
-          ? `
-            <button
-              type="button"
-              onclick="toggleScoreSelection('${escapeAttr(metric.key)}')"
-              aria-pressed="${isSelected ? 'true' : 'false'}"
-              aria-label="Select ${escapeAttr(metric.label)}"
-              class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
-                isSelected
-                  ? 'bg-rose-600 border-rose-600 text-white'
-                  : 'border-purple-300 dark:border-purple-700 bg-white dark:bg-[#181226]'
-              }"
-            >
-              ${isSelected ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
-            </button>
-          `
-          : '';
-
-        return `
-          <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border ${isSelected ? 'border-rose-400 dark:border-rose-500' : 'border-purple-200/75 dark:border-purple-900/80'} space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5">
-                ${selectCheckbox}
-                <div>
-                  <p class="text-sm font-bold text-slate-900 dark:text-purple-50">${escapeHtml(metric.label)}</p>
-                  <p class="text-xs text-purple-900/60 dark:text-purple-200/65">${escapeHtml(metric.hint)}</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[11px] font-bold text-purple-800 dark:text-violet-300">
-                  ${statusText}
-                </span>
-                ${scoreSelectMode ? '' : deleteBtn}
-              </div>
-            </div>
-            <div class="grid ${isComfort ? 'grid-cols-3' : 'grid-cols-5'} gap-1.5">
-              ${buttons}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const restoreWrap = document.getElementById('restore-default-scores-wrap');
-      if (restoreWrap) {
-        const hasHiddenDefaults = Array.isArray(logsState.hiddenDefaultMetrics) && logsState.hiddenDefaultMetrics.length > 0;
-        restoreWrap.classList.toggle('hidden', !hasHiddenDefaults);
-      }
-      updateBulkDeleteButtons();
-    }
-
-    let primaryCollapseTimer = null;
-    let subtabCollapseTimer = null;
-
-    function renderTabsAndLog() {
-      const tabReminders = document.getElementById('tab-reminders');
-      const tabDailyLog = document.getElementById('tab-daily-log');
-      const primaryTrack = document.getElementById('primary-tab-track');
-      const remindersView = document.getElementById('reminders-view');
-      const dailyLogView = document.getElementById('daily-log-view');
-
-      const activePrimary = 'py-2.5 px-3 rounded-xl text-xs font-bold bg-violet-500 dark:bg-purple-500 text-white shadow-sm transition';
-      const inactivePrimary = 'py-2.5 px-3 rounded-xl text-xs font-bold text-purple-900/75 dark:text-purple-200/80 hover:bg-violet-100/70 dark:hover:bg-[#2b2042] transition';
-
-      if (tabReminders && tabDailyLog) {
-        tabReminders.className = activeTab === 'reminders' ? activePrimary : inactivePrimary;
-        tabDailyLog.className = activeTab === 'daily-log' ? activePrimary : inactivePrimary;
+      function setDrawerOpen(open) {
+        document.getElementById('quick-drawer').classList.toggle('open', open);
+        document.getElementById('drawer-backdrop').classList.toggle('open', open);
+        document.getElementById('header-logo-btn').setAttribute('aria-expanded', String(open));
       }
 
-      const isDailyLog = activeTab === 'daily-log';
-      if (remindersView && dailyLogView) {
-        const activePane = isDailyLog ? dailyLogView : remindersView;
-        const inactivePane = isDailyLog ? remindersView : dailyLogView;
-        activePane.classList.remove('is-collapsed');
-        activePane.classList.remove('is-inactive');
-        inactivePane.classList.add('is-inactive');
-        if (primaryCollapseTimer) clearTimeout(primaryCollapseTimer);
-        primaryCollapseTimer = setTimeout(() => {
-          if ((activeTab === 'daily-log') === isDailyLog) {
-            inactivePane.classList.add('is-collapsed');
-          }
-        }, 280);
-      }
-      if (primaryTrack) {
-        primaryTrack.classList.toggle('is-daily-log', isDailyLog);
+      function setSection(section) {
+        activeSection = section;
+        const isHome = section === 'home';
+        document.getElementById('home-view').style.display = isHome ? '' : 'none';
+        document.getElementById('settings-view').style.display = isHome ? 'none' : '';
+        document.getElementById('nav-home-btn').classList.toggle('active', isHome);
+        document.getElementById('nav-settings-btn').classList.toggle('active', !isHome);
+        if (!isHome) {
+          document.getElementById('profile-name').value = profile.name || '';
+          document.getElementById('profile-dob').value = profile.dob || '';
+          updateAgeReadout();
+        }
+        setDrawerOpen(false);
       }
 
-      const subJournal = document.getElementById('subtab-journal');
-      const subScores = document.getElementById('subtab-scores');
-      const subtabTrack = document.getElementById('daily-log-subtab-track');
-      const journalPanel = document.getElementById('journal-panel');
-      const scoresPanel = document.getElementById('scores-panel');
-
-      const activeSub = 'py-2 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-[#221a33] text-purple-950 dark:text-purple-50 shadow-xs transition';
-      const inactiveSub = 'py-2 px-3 rounded-lg text-xs font-semibold text-purple-900/70 dark:text-purple-200/70 hover:text-purple-950 dark:hover:text-white transition';
-
-      if (subJournal && subScores) {
-        subJournal.className = dailyLogSubTab === 'journal' ? activeSub : inactiveSub;
-        subScores.className = dailyLogSubTab === 'scores' ? activeSub : inactiveSub;
+      function updateAgeReadout() {
+        const dobVal = document.getElementById('profile-dob').value;
+        const age = computeAge(dobVal);
+        document.getElementById('age-readout').textContent = age !== null ? t('ageValue', { age }) : '';
       }
 
-      const isScores = dailyLogSubTab === 'scores';
-      if (journalPanel && scoresPanel) {
-        const activeSubPane = isScores ? scoresPanel : journalPanel;
-        const inactiveSubPane = isScores ? journalPanel : scoresPanel;
-        activeSubPane.classList.remove('is-collapsed');
-        activeSubPane.classList.remove('is-inactive');
-        inactiveSubPane.classList.add('is-inactive');
-        if (subtabCollapseTimer) clearTimeout(subtabCollapseTimer);
-        subtabCollapseTimer = setTimeout(() => {
-          if ((dailyLogSubTab === 'scores') === isScores) {
-            inactiveSubPane.classList.add('is-collapsed');
-          }
-        }, 260);
-      }
-      if (subtabTrack) {
-        subtabTrack.classList.toggle('is-scores', isScores);
-      }
-
-      renderJournalPanel();
-      renderLikertPanel();
-    }
-
-    function isItemActiveToday(item, dayIndex = new Date().getDay()) {
-      return normalizeDays(item.days).includes(dayIndex);
-    }
-
-    function formatDaysBadge(days) {
-      const norm = normalizeDays(days);
-      if (norm.length === 7) return 'Daily';
-      if (norm.length === 5 && WEEKDAY_DAYS.every(d => norm.includes(d))) return 'Weekdays';
-      if (norm.length === 2 && WEEKEND_DAYS.every(d => norm.includes(d))) return 'Weekends';
-      return norm.map(d => DAY_LABELS[d]).join(', ');
-    }
-
-    function renderFormDaysPicker() {
-      document.querySelectorAll('#anchor-days-picker .day-pill').forEach(btn => {
-        const day = Number(btn.getAttribute('data-day'));
-        const active = formSelectedDays.includes(day);
-        btn.className = active
-          ? 'day-pill py-2 rounded-xl text-xs font-bold border border-violet-500 bg-violet-500 dark:bg-purple-500 text-white shadow-xs transition'
-          : 'day-pill py-2 rounded-xl text-xs font-bold border border-violet-200 dark:border-purple-800 bg-white dark:bg-[#191326] text-purple-900 dark:text-purple-200 transition';
-      });
-    }
-
-    function toggleFormDay(day) {
-      if (formSelectedDays.includes(day)) {
-        if (formSelectedDays.length === 1) {
-          showToast('Keep at least 1 active day');
+      function renderDrawerProfile() {
+        const box = document.getElementById('drawer-profile-preview');
+        const cleanName = (profile.name || '').trim();
+        const age = computeAge(profile.dob);
+        if (!cleanName && age === null) {
+          box.innerHTML = `<span>${escapeHtml(t('guestProfile'))}</span>`;
           return;
         }
-        formSelectedDays = formSelectedDays.filter(d => d !== day);
-      } else {
-        formSelectedDays = [...formSelectedDays, day].sort((a, b) => a - b);
-      }
-      renderFormDaysPicker();
-    }
-
-    function applyDayPreset(preset) {
-      if (preset === 'weekdays') formSelectedDays = [...WEEKDAY_DAYS];
-      else if (preset === 'weekends') formSelectedDays = [...WEEKEND_DAYS];
-      else formSelectedDays = [...ALL_DAYS];
-      renderFormDaysPicker();
-    }
-
-    function persistState() {
-      safeWriteStorage({
-        lastDate: state.lastDate,
-        lowEnergyMode: state.lowEnergyMode,
-        steps: state.steps,
-        items: state.items
-      });
-    }
-
-    function showToast(message) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = message;
-      el.classList.remove('opacity-0');
-      el.classList.add('opacity-100');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.remove('opacity-100');
-        el.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str);
-    }
-
-    function closeOpenSwipe(exceptShell = null) {
-      if (openSwipeShell && openSwipeShell !== exceptShell) {
-        const content = openSwipeShell.querySelector('.swipe-content');
-        openSwipeShell.classList.remove('is-open', 'is-swiping');
-        if (content) content.style.transform = 'translateX(0px)';
-        openSwipeShell = null;
-      }
-    }
-
-    function checkMidnightReset() {
-      const today = getLocalDateStr();
-      if (state.lastDate !== today) {
-        state.items = state.items.map(item => ({ ...item, checked: false }));
-        state.steps = 0;
-        state.lastDate = today;
-        persistState();
-        renderAll();
-        showToast('Fresh day: checkmarks & steps reset');
-      }
-    }
-
-    function isItemLowEnergy(item) {
-      return Boolean(item.lowEnergy !== undefined ? item.lowEnergy : item.core);
-    }
-
-    function renderHeaderAndSteps() {
-      const now = new Date();
-      const dateEl = document.getElementById('date-label');
-      if (dateEl) {
-        dateEl.textContent = now.toLocaleDateString(undefined, {
-          weekday: 'long',
-          month: 'short',
-          day: 'numeric'
-        });
+        const ageLine = age !== null ? `<div>${escapeHtml(t('ageSuffix', { age }))}</div>` : '';
+        box.innerHTML = `<strong>${escapeHtml(cleanName || 'Daily Anchor')}</strong>${ageLine}`;
       }
 
-      const lowBtn = document.getElementById('low-energy-btn');
-      if (lowBtn) {
-        lowBtn.textContent = state.lowEnergyMode ? 'Low-Energy: ON' : 'Low-Energy: OFF';
-        lowBtn.className = state.lowEnergyMode
-          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-500 dark:bg-purple-500 text-white shadow-sm transition'
-          : 'px-3 py-1.5 rounded-full text-xs font-semibold border border-violet-200 dark:border-purple-800 bg-violet-100/70 dark:bg-[#221a33] text-purple-950 dark:text-purple-100 transition';
+      function setMainTab(tab) {
+        activeTab = tab;
+        const isReminders = tab === 'reminders';
+        document.getElementById('tab-reminders').classList.toggle('active', isReminders);
+        document.getElementById('tab-log').classList.toggle('active', !isReminders);
+
+        const remPane = document.getElementById('reminders-pane');
+        const logPane = document.getElementById('log-pane');
+        remPane.classList.remove('collapsed');
+        logPane.classList.remove('collapsed');
+        document.getElementById('main-track').style.transform = isReminders ? 'translateX(0%)' : 'translateX(-50%)';
+        clearTimeout(setMainTab._t);
+        setMainTab._t = setTimeout(() => {
+          if (activeTab === 'reminders') logPane.classList.add('collapsed');
+          else remPane.classList.add('collapsed');
+        }, 360);
       }
 
-      const feasibleCount = state.items.filter(isItemLowEnergy).length;
-      const leBar = document.getElementById('low-energy-bar');
-      const leBadge = document.getElementById('low-energy-count-badge');
-      const leTabShow = document.getElementById('le-tab-show');
-      const leTabPick = document.getElementById('le-tab-pick');
-      const leHint = document.getElementById('le-bar-hint');
+      function setSubTab(sub) {
+        activeSubTab = sub;
+        const isJournal = sub === 'journal';
+        document.getElementById('subtab-journal').classList.toggle('active', isJournal);
+        document.getElementById('subtab-wellness').classList.toggle('active', !isJournal);
 
-      if (leBar) {
-        if (state.lowEnergyMode) leBar.classList.remove('hidden');
-        else leBar.classList.add('hidden');
+        const jPane = document.getElementById('journal-pane');
+        const wPane = document.getElementById('wellness-pane');
+        jPane.classList.remove('collapsed');
+        wPane.classList.remove('collapsed');
+        document.getElementById('log-track').style.transform = isJournal ? 'translateX(0%)' : 'translateX(-50%)';
+        clearTimeout(setSubTab._t);
+        setSubTab._t = setTimeout(() => {
+          if (activeSubTab === 'journal') wPane.classList.add('collapsed');
+          else jPane.classList.add('collapsed');
+        }, 360);
       }
 
-      if (leBadge) leBadge.textContent = `${feasibleCount} feasible`;
-
-      if (leTabShow && leTabPick) {
-        const activeClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-violet-500 dark:bg-purple-500 text-white shadow-sm transition';
-        const inactiveClass = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-purple-900/75 dark:text-purple-200/80 hover:bg-violet-100 dark:hover:bg-[#2a1f42] transition';
-        leTabShow.className = state.lowEnergyPickMode ? inactiveClass : activeClass;
-        leTabPick.className = state.lowEnergyPickMode ? activeClass : inactiveClass;
+      function renderSteps() {
+        const goal = 12000;
+        const steps = Math.max(0, Number(remindersState.steps) || 0);
+        const pct = Math.min(100, (steps / goal) * 100);
+        const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
+        document.getElementById('steps-count-label').textContent = `${steps.toLocaleString(locale)} / ${goal.toLocaleString(locale)}`;
+        document.getElementById('steps-fill').style.width = `${pct}%`;
       }
 
-      if (leHint) {
-        leHint.textContent = state.lowEnergyPickMode
-          ? 'Tap any Low-E pill below to choose what stays on your low-energy list.'
-          : 'Showing only reminders you marked Low-E feasible.';
-      }
+      function renderReminders() {
+        const container = document.getElementById('categories-container');
+        container.classList.toggle('select-mode', selectRemindersMode);
+        const todayDow = new Date().getDay();
 
-      const filterOnlyFeasible = state.lowEnergyMode && !state.lowEnergyPickMode;
-      const todayIndex = new Date().getDay();
-      const visibleItems = state.items.filter(item => {
-        if (!isItemActiveToday(item, todayIndex)) return false;
-        if (filterOnlyFeasible && !isItemLowEnergy(item)) return false;
-        return true;
-      });
-      const doneCount = visibleItems.filter(i => i.checked).length;
-      const totalCount = visibleItems.length;
-      const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+        let otherDaysCount = 0;
+        const htmlParts = [];
 
-      const progressText = document.getElementById('progress-text');
-      const progressBar = document.getElementById('progress-bar');
-      if (progressText) progressText.textContent = `${doneCount} / ${totalCount} completed (${pct}%)`;
-      if (progressBar) progressBar.style.width = `${pct}%`;
+        CATEGORIES.forEach(cat => {
+          const items = remindersState.items.filter(it => {
+            if (it.category !== cat) return false;
+            const activeToday = Array.isArray(it.days) ? it.days.includes(todayDow) : true;
+            if (!activeToday) {
+              otherDaysCount++;
+              if (!showAllDays) return false;
+            }
+            if (lowEnergyOnly && !it.lowEnergy) return false;
+            return true;
+          });
 
-      const steps = Math.max(0, Number(state.steps) || 0);
-      const stepPct = Math.min(100, Math.round((steps / 12000) * 100));
-      const stepsCount = document.getElementById('steps-count');
-      const stepsBar = document.getElementById('steps-bar');
-      if (stepsCount) stepsCount.textContent = steps.toLocaleString();
-      if (stepsBar) stepsBar.style.width = `${stepPct}%`;
-    }
+          if (!items.length) return;
 
-    function renderCategories() {
-      const container = document.getElementById('categories-container');
-      if (!container) return;
-
-      openSwipeShell = null;
-      const filterOnlyFeasible = state.lowEnergyMode && !state.lowEnergyPickMode;
-      const todayIndex = new Date().getDay();
-
-      const html = CATEGORIES.map(category => {
-        const catItems = state.items.filter(item => {
-          if (item.category !== category) return false;
-          if (!isItemActiveToday(item, todayIndex)) return false;
-          if (filterOnlyFeasible) return isItemLowEnergy(item);
-          return true;
-        });
-
-        if (catItems.length === 0) return '';
-
-        const rowsHtml = catItems.map(item => {
-          const safeId = escapeAttr(item.id);
-          const isLowE = isItemLowEnergy(item);
-          const isSelected = selectedReminderIds.has(item.id);
-          const checkButton = `
-              <button
-                type="button"
-                class="check-btn mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                  item.checked
-                    ? 'bg-violet-500 dark:bg-purple-500 border-violet-500 dark:border-purple-500 text-white'
-                    : 'border-violet-300 dark:border-purple-700'
-                }"
-                onclick="toggleChecked('${safeId}')"
-                aria-label="Toggle ${escapeAttr(item.title)}"
-              >
-                ${item.checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
-              </button>
-            `;
-          const selectControl = reminderSelectMode
-            ? `
-              <button
-                type="button"
-                class="select-box-btn mt-0.5 w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
-                  isSelected
-                    ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
-                    : 'border-rose-400 dark:border-rose-500 bg-rose-50/80 dark:bg-rose-950/35 text-rose-600'
-                }"
-                onclick="event.stopPropagation(); toggleReminderSelection('${safeId}')"
-                aria-pressed="${isSelected ? 'true' : 'false'}"
-                aria-label="Select ${escapeAttr(item.title)}"
-              >
-                ${isSelected ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
-              </button>
-            `
-            : '';
-          const lowEPillClass = isLowE
-            ? 'bg-violet-500 dark:bg-purple-500 text-white border border-violet-500 dark:border-purple-500 shadow-xs'
-            : (state.lowEnergyPickMode
-                ? 'bg-violet-50 dark:bg-[#2c2044] text-purple-900 dark:text-violet-200 border-2 border-dashed border-violet-400/90 dark:border-purple-500/80'
-                : 'bg-transparent text-purple-900/45 dark:text-purple-300/50 border border-violet-200 dark:border-purple-800/80 hover:border-violet-400 hover:text-purple-700 dark:hover:text-violet-200');
-
-          return `
-            <div class="swipe-shell bg-white dark:bg-[#221a33] border border-purple-200/75 dark:border-purple-900/75" data-id="${safeId}" data-category="${escapeAttr(category)}">
-              <button
-                type="button"
-                class="swipe-action"
-                onclick="openDeleteModal('${safeId}')"
-                aria-label="Delete ${escapeAttr(item.title)}"
-              >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                </svg>
-                <span class="text-[11px] font-bold">Delete</span>
-              </button>
-
-              <div class="swipe-content bg-white dark:bg-[#221a33] px-3.5 py-3">
-                <div class="flex items-start gap-2.5">
-                  ${checkButton}
-
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        class="text-left text-sm font-semibold leading-snug ${
-                          item.checked ? 'line-through text-purple-900/40 dark:text-purple-300/40' : 'text-slate-900 dark:text-purple-50'
-                        }"
-                        onclick="toggleChecked('${safeId}')"
-                      >
-                        ${escapeHtml(item.title)}
-                      </button>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          class="low-e-btn text-[10px] font-bold px-2 py-0.5 rounded-full transition ${lowEPillClass}"
-                          onclick="event.stopPropagation(); toggleItemLowEnergy('${safeId}')"
-                          aria-pressed="${isLowE ? 'true' : 'false'}"
-                          aria-label="Toggle Low-Energy feasible for ${escapeAttr(item.title)}"
-                        >
-                          Low-E
-                        </button>
-                        ${item.time ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-violet-100/90 dark:bg-purple-900/60 text-purple-800 dark:text-violet-200">${escapeHtml(item.time)}</span>` : ''}
-                        ${normalizeDays(item.days).length < 7 ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-purple-100/70 dark:bg-[#2f2347] text-purple-700 dark:text-violet-300">${escapeHtml(formatDaysBadge(item.days))}</span>` : ''}
-                      </div>
+          const rows = items.map(it => {
+            const checkedSel = selectedReminderIds.has(it.id);
+            const title = getReminderTitle(it);
+            const desc = getReminderDesc(it);
+            const daysBadge = (it.days || []).map(d => t(`day_${DAY_KEYS[d]}`)).join(' ');
+            return `
+              <div class="swipe-shell" data-id="${it.id}">
+                <button class="swipe-action" type="button" data-swipe-delete="${it.id}">${t('delete')}</button>
+                <div class="swipe-content">
+                  <button class="check-btn ${it.done ? 'done' : ''}" type="button" data-toggle-done="${it.id}">${it.done ? '✓' : ''}</button>
+                  <div class="row-main">
+                    <div class="row-title ${it.done ? 'done' : ''}">${escapeHtml(title)}</div>
+                    <div class="row-desc" data-edit-rem="${it.id}">${escapeHtml(desc)}</div>
+                    <div class="row-meta">
+                      <span class="pill">${escapeHtml(it.time || '')}</span>
+                      <span class="pill">${escapeHtml(daysBadge)}</span>
+                      <button class="pill ${it.lowEnergy ? 'active' : ''}" type="button" data-toggle-low="${it.id}">${t('lowE')}</button>
                     </div>
-
-                    <button
-                      type="button"
-                      class="edit-btn mt-1 block w-full text-left text-xs leading-snug whitespace-pre-line ${
-                        item.description ? 'text-purple-950/65 dark:text-purple-200/70' : 'text-purple-900/45 dark:text-purple-300/45 italic'
-                      }"
-                      onclick="openEditModal('${safeId}')"
-                    >
-                      ${escapeHtml(item.description || 'Tap to add details...')}
-                    </button>
                   </div>
-
-                  <div class="flex items-center gap-1 shrink-0">
-                    ${selectControl}
-                    <button
-                      type="button"
-                      class="drag-handle px-1.5 py-1 text-purple-900/45 hover:text-purple-950 dark:text-purple-300/50 dark:hover:text-purple-100 text-sm font-bold leading-none shrink-0"
-                      data-id="${safeId}"
-                      data-category="${escapeAttr(category)}"
-                      aria-label="Reorder ${escapeAttr(item.title)}"
-                    >
-                      ⋮⋮
-                    </button>
+                  <div class="row-right">
+                    <button class="select-square ${checkedSel ? 'checked' : ''}" type="button" data-select-rem="${it.id}">${checkedSel ? '✓' : ''}</button>
+                    <span class="drag-handle" data-drag-id="${it.id}" title="Drag">⋮⋮</span>
                   </div>
                 </div>
               </div>
+            `;
+          }).join('');
+
+          htmlParts.push(`
+            <div class="category-block" data-category="${cat}">
+              <h3 class="category-title">${t(`cat_${cat}`)}</h3>
+              ${rows}
+            </div>
+          `);
+        });
+
+        container.innerHTML = htmlParts.join('');
+
+        const delBtn = document.getElementById('delete-selected-reminders-btn');
+        if (selectRemindersMode && selectedReminderIds.size > 0) {
+          delBtn.style.display = '';
+          delBtn.textContent = t('deleteSelected', { count: selectedReminderIds.size });
+        } else {
+          delBtn.style.display = 'none';
+        }
+
+        const footer = document.getElementById('other-days-footer');
+        footer.textContent = otherDaysCount > 0 ? t('otherDaysFooter', { count: otherDaysCount }) : '';
+
+        bindReminderInteractions();
+      }
+
+      function bindReminderInteractions() {
+        document.querySelectorAll('[data-toggle-done]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.toggleDone;
+            const item = remindersState.items.find(x => x.id === id);
+            if (!item) return;
+            item.done = !item.done;
+            safeWrite(STORAGE_KEYS.reminders, remindersState);
+            renderReminders();
+          };
+        });
+
+        document.querySelectorAll('[data-toggle-low]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.toggleLow;
+            const item = remindersState.items.find(x => x.id === id);
+            if (!item) return;
+            item.lowEnergy = !item.lowEnergy;
+            safeWrite(STORAGE_KEYS.reminders, remindersState);
+            renderReminders();
+          };
+        });
+
+        document.querySelectorAll('[data-edit-rem]').forEach(el => {
+          el.onclick = () => openReminderModal(el.dataset.editRem);
+        });
+
+        document.querySelectorAll('[data-select-rem]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.selectRem;
+            if (selectedReminderIds.has(id)) selectedReminderIds.delete(id);
+            else selectedReminderIds.add(id);
+            renderReminders();
+          };
+        });
+
+        document.querySelectorAll('[data-swipe-delete]').forEach(btn => {
+          btn.onclick = () => openConfirmDelete(btn.dataset.swipeDelete);
+        });
+
+        // Horizontal swipe reveal on .swipe-shell
+        document.querySelectorAll('.swipe-shell').forEach(shell => {
+          const content = shell.querySelector('.swipe-content');
+          let startX = 0, startY = 0, swiping = false;
+          content.addEventListener('touchstart', e => {
+            if (e.target.closest('[data-drag-id]')) return;
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            swiping = false;
+          }, { passive: true });
+          content.addEventListener('touchmove', e => {
+            if (e.target.closest('[data-drag-id]')) return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+            if (!swiping && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) swiping = true;
+            if (swiping) {
+              const clamped = Math.max(-92, Math.min(0, shell.classList.contains('open') ? dx - 92 : dx));
+              content.style.transition = 'none';
+              content.style.transform = `translateX(${clamped}px)`;
+            }
+          }, { passive: true });
+          content.addEventListener('touchend', e => {
+            if (!swiping) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            content.style.transition = '';
+            content.style.transform = '';
+            if (dx < -45) shell.classList.add('open');
+            else shell.classList.remove('open');
+          });
+        });
+
+        // Pointer drag-and-drop reordering via handle
+        document.querySelectorAll('[data-drag-id]').forEach(handle => {
+          handle.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            const dragId = handle.dataset.dragId;
+            const fromIdx = remindersState.items.findIndex(x => x.id === dragId);
+            if (fromIdx === -1) return;
+
+            const onMove = ev => {
+              const targetShell = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.swipe-shell');
+              const targetBlock = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.category-block');
+              if (targetBlock) remindersState.items[fromIdx].category = targetBlock.dataset.category;
+              if (targetShell && targetShell.dataset.id !== dragId) {
+                const toIdx = remindersState.items.findIndex(x => x.id === targetShell.dataset.id);
+                if (toIdx !== -1) {
+                  const [moved] = remindersState.items.splice(fromIdx, 1);
+                  remindersState.items.splice(toIdx, 0, moved);
+                  safeWrite(STORAGE_KEYS.reminders, remindersState);
+                  renderReminders();
+                }
+              }
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              safeWrite(STORAGE_KEYS.reminders, remindersState);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+        });
+      }
+
+      function renderJournal() {
+        const list = document.getElementById('journal-list');
+        const entries = logsState.journal || [];
+        list.innerHTML = entries.map(entry => `
+          <div class="journal-item">
+            <div class="journal-time">${escapeHtml(entry.time)}</div>
+            <div>${escapeHtml(entry.text)}</div>
+          </div>
+        `).join('');
+      }
+
+      function getAllScales() {
+        const hidden = new Set(logsState.hiddenDefaults || []);
+        const defs = DEFAULT_SCALES.filter(s => !hidden.has(s.id)).map(s => ({
+          id: s.id,
+          label: t(s.key),
+          mode: s.mode
+        }));
+        const customs = (logsState.customScales || []).map(s => ({
+          id: s.id,
+          label: s.label,
+          mode: s.mode || 'scale'
+        }));
+        return [...defs, ...customs];
+      }
+
+      function renderWellness() {
+        const list = document.getElementById('wellness-list');
+        list.classList.toggle('select-mode', selectScoresMode);
+        const scales = getAllScales();
+        const today = todayISO();
+        const dayScores = logsState.scores[today] || {};
+        const dayComforts = logsState.comforts[today] || {};
+
+        const numericVals = scales.filter(s => s.mode === 'scale').map(s => dayScores[s.id]).filter(v => typeof v === 'number');
+        const avgBadge = document.getElementById('wellness-avg-badge');
+        if (numericVals.length) {
+          const avg = (numericVals.reduce((a, b) => a + b, 0) / numericVals.length).toFixed(1);
+          avgBadge.textContent = t('avgBadge', { avg });
+        } else {
+          avgBadge.textContent = t('avgBadge', { avg: '–' });
+        }
+
+        list.innerHTML = scales.map(sc => {
+          const checked = selectedScoreIds.has(sc.id);
+          let body = '';
+          if (sc.mode === 'comfort') {
+            const cur = dayComforts[sc.id] || '';
+            const opts = [
+              { k: 'calm', label: t('comfortCalm'), color: 'var(--calm)' },
+              { k: 'tight', label: t('comfortTight'), color: 'var(--tight)' },
+              { k: 'sharp', label: t('comfortSharp'), color: 'var(--sharp)' }
+            ];
+            body = `<div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">${
+              opts.map(o => `<button class="pill ${cur === o.k ? 'active' : ''}" style="border-color:${o.color}" type="button" data-comfort="${sc.id}:${o.k}">${o.label}</button>`).join('')
+            }</div>`;
+          } else {
+            const cur = dayScores[sc.id];
+            body = `<div class="score-pills">${
+              [1,2,3,4,5].map(n => `<button class="score-pill ${cur === n ? 'active' : ''}" type="button" data-score="${sc.id}:${n}">${n}</button>`).join('')
+            }</div>`;
+          }
+
+          return `
+            <div class="score-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>${escapeHtml(sc.label)}</strong>
+                <button class="select-square ${checked ? 'checked' : ''}" type="button" data-select-score="${sc.id}">${checked ? '✓' : ''}</button>
+              </div>
+              ${body}
             </div>
           `;
         }).join('');
 
-        return `
-          <section class="category-section" data-category="${escapeAttr(category)}">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-purple-800/75 dark:text-violet-300/80 mb-2 px-1">
-              ${escapeHtml(category)}
-            </h2>
-            <div class="space-y-2.5">${rowsHtml}</div>
-          </section>
-        `;
-      }).join('');
-
-      const otherDaysCount = state.items.filter(item => !isItemActiveToday(item, todayIndex)).length;
-      const otherDaysHtml = otherDaysCount > 0
-        ? `<p class="pt-2 text-center text-[11px] font-medium text-purple-800/65 dark:text-violet-300/65">${otherDaysCount} ${otherDaysCount === 1 ? 'reminder is' : 'reminders are'} scheduled for other days of the week.</p>`
-        : '';
-
-      container.innerHTML = (html || `
-        <div class="bg-white dark:bg-[#221a33] rounded-2xl p-6 text-center border border-purple-200/75 dark:border-purple-900/80 text-xs text-purple-900/65 dark:text-purple-200/70">
-          No reminders match this filter today.
-        </div>
-      `) + otherDaysHtml;
-
-      bindSwipeGestures();
-      bindDragReorder();
-      updateBulkDeleteButtons();
-    }
-
-    function bindSwipeGestures() {
-      const OPEN_X = -88;
-      const MAX_X = -120;
-
-      document.querySelectorAll('.swipe-shell').forEach(shell => {
-        const content = shell.querySelector('.swipe-content');
-        if (!content) return;
-
-        let startX = 0;
-        let startY = 0;
-        let baseX = 0;
-        let currentX = 0;
-        let locked = null;
-
-        content.addEventListener('touchstart', e => {
-          if (e.touches.length !== 1) return;
-          if (e.target.closest('.drag-handle, .check-btn, .edit-btn, .low-e-btn')) return;
-
-          const wasOpen = shell.classList.contains('is-open');
-          closeOpenSwipe(wasOpen ? shell : null);
-
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
-          baseX = wasOpen ? OPEN_X : 0;
-          currentX = baseX;
-          locked = null;
-        }, { passive: true });
-
-        content.addEventListener('touchmove', e => {
-          if (e.touches.length !== 1) return;
-          const dx = e.touches[0].clientX - startX;
-          const dy = e.touches[0].clientY - startY;
-
-          if (!locked) {
-            if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
-              locked = 'vertical';
-              return;
-            }
-            if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4 && dx < 0) {
-              locked = 'horizontal';
-              shell.classList.remove('is-open');
-              shell.classList.add('is-swiping');
-            } else {
-              return;
-            }
-          }
-
-          if (locked !== 'horizontal') return;
-          if (e.cancelable) e.preventDefault();
-
-          const raw = baseX + dx;
-          if (raw >= 0) currentX = 0;
-          else if (raw >= MAX_X) currentX = raw;
-          else currentX = MAX_X + (raw - MAX_X) * 0.25;
-          content.style.transform = `translateX(${currentX}px)`;
-        }, { passive: false });
-
-        const finishSwipe = () => {
-          if (locked !== 'horizontal') {
-            locked = null;
-            return;
-          }
-          locked = null;
-          shell.classList.remove('is-swiping');
-
-          const itemId = shell.getAttribute('data-id');
-          if (currentX < -105) {
-            shell.classList.add('is-open');
-            content.style.transform = `translateX(${OPEN_X}px)`;
-            openSwipeShell = shell;
-            if (itemId) openDeleteModal(itemId);
-          } else if (currentX < -48) {
-            shell.classList.add('is-open');
-            content.style.transform = `translateX(${OPEN_X}px)`;
-            openSwipeShell = shell;
-          } else {
-            shell.classList.remove('is-open');
-            content.style.transform = 'translateX(0px)';
-            if (openSwipeShell === shell) openSwipeShell = null;
-          }
-        };
-
-        content.addEventListener('touchend', finishSwipe, { passive: true });
-        content.addEventListener('touchcancel', finishSwipe, { passive: true });
-      });
-    }
-
-    function bindDragReorder() {
-      document.querySelectorAll('.drag-handle').forEach(handle => {
-        handle.addEventListener('pointerdown', e => {
-          if (e.pointerType === 'mouse' && e.button !== 0) return;
-          e.preventDefault();
-          closeOpenSwipe();
-
-          const id = handle.getAttribute('data-id');
-          const category = handle.getAttribute('data-category');
-          const shell = handle.closest('.swipe-shell');
-          if (!id || !category || !shell) return;
-
-          shell.classList.add('dragging-row');
-          activeDrag = { id, category, shell, targetId: null, placeAfter: false };
-
-          const onMove = moveEvent => {
-            if (!activeDrag) return;
-            const y = moveEvent.clientY;
-            const candidates = Array.from(
-              document.querySelectorAll(`.swipe-shell[data-category="${CSS.escape(category)}"]`)
-            );
-
-            candidates.forEach(el => el.classList.remove('drop-target-top', 'drop-target-bottom'));
-            activeDrag.targetId = null;
-
-            for (const el of candidates) {
-              if (el === activeDrag.shell) continue;
-              const rect = el.getBoundingClientRect();
-              if (y >= rect.top && y <= rect.bottom) {
-                const after = y > rect.top + rect.height / 2;
-                el.classList.add(after ? 'drop-target-bottom' : 'drop-target-top');
-                activeDrag.targetId = el.getAttribute('data-id');
-                activeDrag.placeAfter = after;
-                break;
-              }
-            }
-          };
-
-          const onUp = () => {
-            document.removeEventListener('pointermove', onMove);
-            document.removeEventListener('pointerup', onUp);
-            document.removeEventListener('pointercancel', onUp);
-
-            document.querySelectorAll('.swipe-shell').forEach(el => {
-              el.classList.remove('dragging-row', 'drop-target-top', 'drop-target-bottom');
-            });
-
-            if (activeDrag && activeDrag.targetId && activeDrag.targetId !== activeDrag.id) {
-              reorderWithinCategory(activeDrag.id, activeDrag.targetId, activeDrag.placeAfter);
-            }
-            activeDrag = null;
-          };
-
-          document.addEventListener('pointermove', onMove);
-          document.addEventListener('pointerup', onUp);
-          document.addEventListener('pointercancel', onUp);
-        });
-      });
-    }
-
-    function reorderWithinCategory(sourceId, targetId, placeAfter) {
-      const sourceIdx = state.items.findIndex(i => i.id === sourceId);
-      if (sourceIdx === -1) return;
-      const [moved] = state.items.splice(sourceIdx, 1);
-
-      let targetIdx = state.items.findIndex(i => i.id === targetId);
-      if (targetIdx === -1) {
-        state.items.splice(sourceIdx, 0, moved);
-        return;
-      }
-
-      if (placeAfter) targetIdx += 1;
-      state.items.splice(targetIdx, 0, moved);
-      persistState();
-      renderCategories();
-      showToast('Order updated');
-    }
-
-    function toggleChecked(id) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      item.checked = !item.checked;
-      persistState();
-      renderAll();
-    }
-
-    function toggleLowEnergyMode() {
-      state.lowEnergyMode = !state.lowEnergyMode;
-      if (!state.lowEnergyMode) state.lowEnergyPickMode = false;
-      persistState();
-      renderAll();
-      showToast(state.lowEnergyMode ? 'Low-Energy Mode ON' : 'Showing all anchors');
-    }
-
-    function setLowEnergyPickMode(enabled) {
-      state.lowEnergyPickMode = Boolean(enabled);
-      renderAll();
-    }
-
-    function toggleItemLowEnergy(id) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      const next = !isItemLowEnergy(item);
-      item.lowEnergy = next;
-      item.core = next;
-      persistState();
-      renderAll();
-      showToast(next ? 'Added to Low-Energy' : 'Removed from Low-Energy');
-    }
-
-    function setSteps(value) {
-      state.steps = Math.max(0, Math.min(100000, Number(value) || 0));
-      persistState();
-      renderHeaderAndSteps();
-    }
-
-    function adjustSteps(delta) {
-      setSteps((Number(state.steps) || 0) + delta);
-    }
-
-    function openAddModal() {
-      document.getElementById('anchor-modal-title').textContent = 'Add Reminder';
-      document.getElementById('anchor-id').value = '';
-      document.getElementById('anchor-title').value = '';
-      document.getElementById('anchor-desc').value = '';
-      document.getElementById('anchor-category').value = 'Morning';
-      document.getElementById('anchor-time').value = '08:00';
-      formSelectedDays = [...ALL_DAYS];
-      renderFormDaysPicker();
-      document.getElementById('anchor-core').checked = false;
-      document.getElementById('anchor-delete-btn').classList.add('hidden');
-      const modal = document.getElementById('anchor-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function openEditModal(id) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      closeOpenSwipe();
-      document.getElementById('anchor-modal-title').textContent = 'Edit Anchor';
-      document.getElementById('anchor-id').value = item.id;
-      document.getElementById('anchor-title').value = item.title;
-      document.getElementById('anchor-desc').value = item.description || '';
-      document.getElementById('anchor-category').value = item.category;
-      document.getElementById('anchor-time').value = item.time || '';
-      formSelectedDays = normalizeDays(item.days);
-      renderFormDaysPicker();
-      document.getElementById('anchor-core').checked = isItemLowEnergy(item);
-      document.getElementById('anchor-delete-btn').classList.remove('hidden');
-      const modal = document.getElementById('anchor-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeAnchorModal() {
-      const modal = document.getElementById('anchor-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveAnchorForm(e) {
-      e.preventDefault();
-      const id = document.getElementById('anchor-id').value.trim();
-      const title = document.getElementById('anchor-title').value.trim();
-      const description = document.getElementById('anchor-desc').value.trim();
-      const category = document.getElementById('anchor-category').value;
-      const time = document.getElementById('anchor-time').value;
-      const days = normalizeDays(formSelectedDays);
-      const core = document.getElementById('anchor-core').checked;
-
-      if (!title) return;
-
-      if (id) {
-        const item = state.items.find(i => i.id === id);
-        if (item) {
-          item.title = title;
-          item.description = description;
-          item.category = category;
-          item.time = time;
-          item.days = days;
-          item.core = core;
-          item.lowEnergy = core;
+        const delBtn = document.getElementById('delete-selected-scores-btn');
+        if (selectScoresMode && selectedScoreIds.size > 0) {
+          delBtn.style.display = '';
+          delBtn.textContent = t('deleteSelected', { count: selectedScoreIds.size });
+        } else {
+          delBtn.style.display = 'none';
         }
-      } else {
-        state.items.push({
-          id: 'custom_' + Date.now(),
-          title,
-          description,
-          category,
-          time,
-          days,
-          core,
-          lowEnergy: core,
-          checked: false
+
+        const anyHidden = (logsState.hiddenDefaults || []).length > 0;
+        document.getElementById('restore-scales-wrap').style.display = anyHidden ? '' : 'none';
+
+        list.querySelectorAll('[data-score]').forEach(btn => {
+          btn.onclick = () => {
+            const [id, val] = btn.dataset.score.split(':');
+            logsState.scores[today] = logsState.scores[today] || {};
+            logsState.scores[today][id] = Number(val);
+            safeWrite(STORAGE_KEYS.logs, logsState);
+            renderWellness();
+          };
+        });
+        list.querySelectorAll('[data-comfort]').forEach(btn => {
+          btn.onclick = () => {
+            const [id, mode] = btn.dataset.comfort.split(':');
+            logsState.comforts[today] = logsState.comforts[today] || {};
+            logsState.comforts[today][id] = mode;
+            safeWrite(STORAGE_KEYS.logs, logsState);
+            renderWellness();
+          };
+        });
+        list.querySelectorAll('[data-select-score]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.selectScore;
+            if (selectedScoreIds.has(id)) selectedScoreIds.delete(id);
+            else selectedScoreIds.add(id);
+            renderWellness();
+          };
         });
       }
 
-      persistState();
-      closeAnchorModal();
-      renderAll();
-      showToast('Anchor saved');
-    }
+      function renderDaysPills() {
+        const wrap = document.getElementById('rem-days-pills');
+        wrap.innerHTML = DAY_KEYS.map((k, idx) => {
+          const active = draftDays.includes(idx);
+          return `<button type="button" class="pill ${active ? 'active' : ''}" data-day="${idx}">${t(`day_${k}`)}</button>`;
+        }).join('');
+        wrap.querySelectorAll('[data-day]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.day);
+            if (draftDays.includes(idx)) {
+              if (draftDays.length > 1) draftDays = draftDays.filter(d => d !== idx);
+            } else {
+              draftDays.push(idx);
+            }
+            renderDaysPills();
+          };
+        });
+      }
 
-    function deleteFromModal() {
-      const id = document.getElementById('anchor-id').value.trim();
-      if (!id) return;
-      closeAnchorModal();
-      openDeleteModal(id);
-    }
+      function openReminderModal(id = null) {
+        editingReminderId = id;
+        const modal = document.getElementById('reminder-modal');
+        if (id) {
+          const item = remindersState.items.find(x => x.id === id);
+          if (!item) return;
+          document.getElementById('reminder-modal-title').textContent = t('editReminder');
+          document.getElementById('rem-title').value = getReminderTitle(item);
+          document.getElementById('rem-desc').value = getReminderDesc(item);
+          document.getElementById('rem-cat').value = item.category;
+          document.getElementById('rem-time').value = item.time || '08:00';
+          document.getElementById('rem-low-energy').checked = Boolean(item.lowEnergy);
+          draftDays = Array.isArray(item.days) && item.days.length ? [...item.days] : [0,1,2,3,4,5,6];
+        } else {
+          document.getElementById('reminder-modal-title').textContent = t('addReminderTitle');
+          document.getElementById('rem-title').value = '';
+          document.getElementById('rem-desc').value = '';
+          document.getElementById('rem-cat').value = 'morning';
+          document.getElementById('rem-time').value = '09:00';
+          document.getElementById('rem-low-energy').checked = false;
+          draftDays = [0,1,2,3,4,5,6];
+        }
+        renderDaysPills();
+        modal.classList.add('open');
+      }
 
-    function openDeleteModal(id) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      pendingDeleteId = id;
-      document.getElementById('delete-modal-label').textContent = `Delete "${item.title}"?`;
-      const modal = document.getElementById('delete-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
+      function openConfirmDelete(id) {
+        const item = remindersState.items.find(x => x.id === id);
+        if (!item) return;
+        pendingDeleteReminderId = id;
+        document.getElementById('confirm-delete-msg').textContent = t('confirmDeleteMsg', { title: getReminderTitle(item) });
+        document.getElementById('confirm-modal').classList.add('open');
+      }
 
-    function cancelDeleteModal() {
-      pendingDeleteId = null;
-      const modal = document.getElementById('delete-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      closeOpenSwipe();
-    }
+      // Event wiring
+      document.getElementById('header-logo-btn').onclick = () => {
+        const isOpen = document.getElementById('quick-drawer').classList.contains('open');
+        setDrawerOpen(!isOpen);
+      };
+      document.getElementById('drawer-logo-btn').onclick = () => setDrawerOpen(false);
+      document.getElementById('drawer-close-btn').onclick = () => setDrawerOpen(false);
+      document.getElementById('drawer-backdrop').onclick = () => setDrawerOpen(false);
 
-    function confirmDeleteModal() {
-      if (!pendingDeleteId) return;
-      state.items = state.items.filter(i => i.id !== pendingDeleteId);
-      pendingDeleteId = null;
-      persistState();
-      const modal = document.getElementById('delete-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      renderAll();
-      showToast('Reminder deleted');
-    }
-
-    function openInstallModal() {
-      const modal = document.getElementById('install-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeInstallModal() {
-      const modal = document.getElementById('install-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function exportICS() {
-      const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-      const todayIndex = new Date().getDay();
-      const timed = state.items.filter(item => {
-        if (!item.time || !/^\d{2}:\d{2}$/.test(item.time)) return false;
-        return isItemActiveToday(item, todayIndex);
-      });
-      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-      const events = timed.map(item => {
-        const [hh, mm] = item.time.split(':');
-        const dtStart = `20260101T${hh}${mm}00`;
-        const normDays = normalizeDays(item.days);
-        const rrule = normDays.length === 7
-          ? 'RRULE:FREQ=DAILY'
-          : `RRULE:FREQ=WEEKLY;BYDAY=${normDays.map(d => BYDAY[d]).join(',')}`;
-        const summary = item.title.replace(/[,;\\]/g, ' ');
-        const desc = (item.description || '').replace(/\n/g, '\\n').replace(/[,;\\]/g, ' ');
-        return [
-          'BEGIN:VEVENT',
-          `UID:${item.id}@daily-anchor`,
-          `DTSTAMP:${stamp}`,
-          `DTSTART:${dtStart}`,
-          rrule,
-          `SUMMARY:${summary}`,
-          `DESCRIPTION:${desc}`,
-          'END:VEVENT'
-        ].join('\r\n');
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          setDrawerOpen(false);
+          document.getElementById('reminder-modal').classList.remove('open');
+          document.getElementById('score-modal').classList.remove('open');
+          document.getElementById('confirm-modal').classList.remove('open');
+        }
       });
 
-      const ics = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//Daily Anchor//EN',
-        ...events,
-        'END:VCALENDAR'
-      ].join('\r\n');
+      document.getElementById('nav-home-btn').onclick = () => setSection('home');
+      document.getElementById('nav-settings-btn').onclick = () => setSection('settings');
+      document.getElementById('back-home-btn').onclick = () => setSection('home');
 
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'daily-anchor-reminders.ics';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Exported .ics reminders');
-    }
+      document.getElementById('profile-dob').addEventListener('input', updateAgeReadout);
+      document.getElementById('save-profile-btn').onclick = () => {
+        profile = {
+          name: document.getElementById('profile-name').value.trim(),
+          dob: document.getElementById('profile-dob').value
+        };
+        safeWrite(STORAGE_KEYS.profile, profile);
+        renderDrawerProfile();
+        applyI18n();
+        showToast(t('profileSaved'));
+      };
 
-    function renderAll() {
-      renderHeaderAndSteps();
-      renderCategories();
-      renderTabsAndLog();
-    }
+      const setLang = newLang => {
+        lang = newLang;
+        localStorage.setItem(STORAGE_KEYS.lang, lang);
+        applyI18n();
+        renderDrawerProfile();
+        renderSteps();
+        renderReminders();
+        renderWellness();
+      };
+      document.getElementById('lang-en-btn').onclick = () => setLang('en');
+      document.getElementById('lang-pt-btn').onclick = () => setLang('pt');
 
-    document.addEventListener('touchstart', e => {
-      if (openSwipeShell && !openSwipeShell.contains(e.target)) {
-        closeOpenSwipe();
-      }
-    }, { passive: true });
+      document.getElementById('tab-reminders').onclick = () => setMainTab('reminders');
+      document.getElementById('tab-log').onclick = () => setMainTab('log');
+      document.getElementById('subtab-journal').onclick = () => setSubTab('journal');
+      document.getElementById('subtab-wellness').onclick = () => setSubTab('wellness');
 
-    document.addEventListener('click', e => {
-      if (openSwipeShell && !openSwipeShell.contains(e.target)) {
-        closeOpenSwipe();
-      }
-    });
+      document.querySelectorAll('[data-step]').forEach(btn => {
+        btn.onclick = () => {
+          const delta = Number(btn.dataset.step);
+          remindersState.steps = Math.max(0, (Number(remindersState.steps) || 0) + delta);
+          safeWrite(STORAGE_KEYS.reminders, remindersState);
+          renderSteps();
+        };
+      });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        closeOpenSwipe();
-        checkMidnightReset();
-      }
-    });
+      document.getElementById('reset-day-btn').onclick = () => {
+        remindersState.steps = 0;
+        remindersState.items.forEach(it => { it.done = false; });
+        safeWrite(STORAGE_KEYS.reminders, remindersState);
+        renderSteps();
+        renderReminders();
+        showToast(t('dayResetToast'));
+      };
 
-    renderAll();
-    if (state._didResetToday) {
-      showToast('Fresh day: checkmarks & steps reset');
-    } else if (state._syncedFromUrl) {
-      showToast(`Synced ${Number(state.steps).toLocaleString()} steps from URL`);
-    }
+      document.getElementById('low-energy-btn').onclick = () => {
+        lowEnergyOnly = !lowEnergyOnly;
+        applyI18n();
+        renderReminders();
+      };
+      document.getElementById('all-days-btn').onclick = () => {
+        showAllDays = !showAllDays;
+        applyI18n();
+        renderReminders();
+      };
+
+      document.getElementById('select-reminders-btn').onclick = () => {
+        selectRemindersMode = !selectRemindersMode;
+        if (!selectRemindersMode) selectedReminderIds.clear();
+        applyI18n();
+        renderReminders();
+      };
+      document.getElementById('delete-selected-reminders-btn').onclick = () => {
+        remindersState.items = remindersState.items.filter(it => !selectedReminderIds.has(it.id));
+        selectedReminderIds.clear();
+        selectRemindersMode = false;
+        safeWrite(STORAGE_KEYS.reminders, remindersState);
+        applyI18n();
+        renderReminders();
+      };
+
+      document.getElementById('add-reminder-btn').onclick = () => openReminderModal(null);
+      document.getElementById('rem-cancel-btn').onclick = () => document.getElementById('reminder-modal').classList.remove('open');
+      document.getElementById('rem-save-btn').onclick = () => {
+        const title = document.getElementById('rem-title').value.trim();
+        const desc = document.getElementById('rem-desc').value.trim();
+        const category = document.getElementById('rem-cat').value;
+        const time = document.getElementById('rem-time').value;
+        const lowEnergy = document.getElementById('rem-low-energy').checked;
+        if (!title) return;
+
+        if (editingReminderId) {
+          const item = remindersState.items.find(x => x.id === editingReminderId);
+          if (item) {
+            item.customTitle = title;
+            item.customDesc = desc;
+            item.category = category;
+            item.time = time;
+            item.lowEnergy = lowEnergy;
+            item.days = [...draftDays];
+          }
+        } else {
+          remindersState.items.push({
+            id: 'r_' + Date.now(),
+            key: '',
+            customTitle: title,
+            customDesc: desc,
+            category,
+            time,
+            days: [...draftDays],
+            lowEnergy,
+            done: false
+          });
+        }
+        safeWrite(STORAGE_KEYS.reminders, remindersState);
+        document.getElementById('reminder-modal').classList.remove('open');
+        renderReminders();
+      };
+
+      document.getElementById('confirm-cancel-btn').onclick = () => {
+        pendingDeleteReminderId = null;
+        document.getElementById('confirm-modal').classList.remove('open');
+      };
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        if (pendingDeleteReminderId) {
+          remindersState.items = remindersState.items.filter(x => x.id !== pendingDeleteReminderId);
+          selectedReminderIds.delete(pendingDeleteReminderId);
+          safeWrite(STORAGE_KEYS.reminders, remindersState);
+          pendingDeleteReminderId = null;
+          renderReminders();
+        }
+        document.getElementById('confirm-modal').classList.remove('open');
+      };
+
+      document.getElementById('save-journal-btn').onclick = () => {
+        const ta = document.getElementById('journal-input');
+        const text = ta.value.trim();
+        if (!text) return;
+        const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
+        const time = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+        logsState.journal = [{ id: 'j_' + Date.now(), time, text }, ...(logsState.journal || [])];
+        safeWrite(STORAGE_KEYS.logs, logsState);
+        ta.value = '';
+        renderJournal();
+      };
+
+      document.getElementById('add-score-btn').onclick = () => {
+        document.getElementById('score-name').value = '';
+        document.getElementById('score-mode').value = 'scale';
+        document.getElementById('score-modal').classList.add('open');
+      };
+      document.getElementById('score-cancel-btn').onclick = () => document.getElementById('score-modal').classList.remove('open');
+      document.getElementById('score-save-btn').onclick = () => {
+        const label = document.getElementById('score-name').value.trim();
+        const mode = document.getElementById('score-mode').value;
+        if (!label) return;
+        logsState.customScales = logsState.customScales || [];
+        logsState.customScales.push({ id: 'cs_' + Date.now(), label, mode });
+        safeWrite(STORAGE_KEYS.logs, logsState);
+        document.getElementById('score-modal').classList.remove('open');
+        renderWellness();
+      };
+
+      document.getElementById('select-scores-btn').onclick = () => {
+        selectScoresMode = !selectScoresMode;
+        if (!selectScoresMode) selectedScoreIds.clear();
+        applyI18n();
+        renderWellness();
+      };
+      document.getElementById('delete-selected-scores-btn').onclick = () => {
+        const defaultIds = new Set(DEFAULT_SCALES.map(s => s.id));
+        logsState.hiddenDefaults = Array.from(new Set([
+          ...(logsState.hiddenDefaults || []),
+          ...Array.from(selectedScoreIds).filter(id => defaultIds.has(id))
+        ]));
+        logsState.customScales = (logsState.customScales || []).filter(s => !selectedScoreIds.has(s.id));
+        selectedScoreIds.clear();
+        selectScoresMode = false;
+        safeWrite(STORAGE_KEYS.logs, logsState);
+        applyI18n();
+        renderWellness();
+      };
+      document.getElementById('restore-scales-btn').onclick = () => {
+        logsState.hiddenDefaults = [];
+        safeWrite(STORAGE_KEYS.logs, logsState);
+        renderWellness();
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          checkMidnightReset();
+          renderSteps();
+          renderReminders();
+        }
+      });
+
+      // Boot
+      checkMidnightReset();
+      applyQuerySteps();
+      applyI18n();
+      renderDrawerProfile();
+      renderSteps();
+      renderReminders();
+      renderJournal();
+      renderWellness();
+    })();
   </script>
 </body>
 </html>
