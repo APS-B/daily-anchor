@@ -190,7 +190,97 @@
       margin-bottom: 14px;
     }
 
-    .header-meta { text-align: right; font-size: 0.82rem; color: var(--muted); line-height: 1.3; }
+    .header-meta { text-align: right; font-size: 0.82rem; color: var(--muted); line-height: 1.3; position: relative; }
+    .date-nav {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .date-nav-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 1px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+    .date-nav-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+    .date-label-btn {
+      background: none;
+      border: none;
+      padding: 1px 4px;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .date-label-btn:hover { background: var(--accent-soft); color: var(--accent-strong); }
+    .date-today-link {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 1px 7px;
+      color: var(--accent-strong);
+      font-size: 0.74rem;
+      font-weight: 650;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .date-today-link:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .mini-calendar-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 268px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+      padding: 10px;
+      z-index: 80;
+      text-align: left;
+    }
+    .mini-cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+    }
+    .mini-cal-dow {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 2px 0;
+    }
+    .mini-cal-day {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 0;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-cal-day.muted { color: var(--muted); opacity: 0.5; }
+    .mini-cal-day.today { border-color: var(--accent); }
+    .mini-cal-day.selected { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .mini-cal-day:hover:not(.selected) { background: var(--accent-soft); }
 
     /* Primary Tabs */
     .tab-bar {
@@ -274,6 +364,12 @@
       padding: 16px;
       box-shadow: var(--shadow);
       margin-bottom: 14px;
+    }
+
+    .completion-meta {
+      font-size: 0.82rem;
+      color: var(--calm);
+      font-weight: 600;
     }
 
     .steps-header {
@@ -367,6 +463,7 @@
       border: 1px solid var(--border);
       cursor: pointer;
     }
+    .pill.static { cursor: default; }
     .pill.active {
       background: var(--accent-soft);
       color: var(--accent-strong);
@@ -558,8 +655,14 @@
         <span>Daily Anchor</span>
       </button>
       <div class="header-meta">
-        <div id="date-label"></div>
+        <div class="date-nav">
+          <button id="today-date-btn" class="date-today-link" type="button" style="display:none;"></button>
+          <button id="prev-day-btn" class="date-nav-btn" type="button" aria-label="Previous day">&lt;</button>
+          <button id="date-label" class="date-label-btn" type="button" aria-expanded="false" aria-controls="mini-calendar-popover"></button>
+          <button id="next-day-btn" class="date-nav-btn" type="button" aria-label="Next day">&gt;</button>
+        </div>
         <div id="greeting-label"></div>
+        <div id="mini-calendar-popover" class="mini-calendar-popover" style="display:none;" role="dialog" aria-label="Mini calendar"></div>
       </div>
     </header>
 
@@ -583,10 +686,21 @@
                 <button id="low-energy-btn" class="btn soft" type="button" data-i18n="lowEnergyMode">Low-Energy Mode</button>
                 <button id="all-days-btn" class="btn" type="button" data-i18n="showAllDays">All Days</button>
                 <button id="select-reminders-btn" class="btn" type="button" data-i18n="select">Select</button>
+                <button id="restore-defaults-btn" class="btn soft" type="button" data-i18n="restoreDefaults">Restore defaults</button>
                 <button id="delete-selected-reminders-btn" class="btn danger" type="button" style="display:none;"></button>
               </div>
             </div>
 
+            <!-- Reminder Completion Progress Card (restored in original position) -->
+            <div class="card">
+              <div class="steps-header">
+                <strong id="completion-label">0 / 0 completed (0%)</strong>
+                <span id="auto-reset-badge" class="completion-meta" data-i18n="autoResetActive">Auto-reset active</span>
+              </div>
+              <div class="steps-bar"><div id="completion-fill" class="steps-fill" style="width:0%"></div></div>
+            </div>
+
+            <!-- Steps Card -->
             <div class="card">
               <div class="steps-header">
                 <strong id="steps-title-label">Daily Steps Goal (12,000)</strong>
@@ -792,6 +906,14 @@
           showAllDays: 'All Days',
           todayOnly: 'Today Only',
           select: 'Select',
+          restoreDefaults: 'Restore defaults',
+          defaultsRestored: 'Default reminders restored',
+          completionSummary: '{done} / {total} completed ({pct}%)',
+          autoResetActive: 'Auto-reset active',
+          notTodayPill: 'Not today',
+          prevDayAria: 'Previous day',
+          nextDayAria: 'Next day',
+          returnToday: 'Today',
           cancelSelect: 'Done',
           deleteSelected: 'Delete ({count})',
           delete: 'Delete',
@@ -833,7 +955,7 @@
           restoreScales: 'Restore default scales',
           confirmDeleteTitle: 'Remove reminder?',
           confirmDeleteMsg: 'This will remove "{title}" from your reminders.',
-          otherDaysFooter: '{count} reminder(s) scheduled for other days.',
+          otherDaysFooter: '{count} reminder(s) also scheduled on other days (all visible for daily completion).',
           settingsTitle: 'User Settings',
           nameLabel: 'Name (optional)',
           namePlaceholder: 'e.g., Alex',
@@ -901,6 +1023,14 @@
           showAllDays: 'Todos os Dias',
           todayOnly: 'Apenas Hoje',
           select: 'Selecionar',
+          restoreDefaults: 'Repor predefinidos',
+          defaultsRestored: 'Lembretes predefinidos repostos',
+          completionSummary: '{done} / {total} concluídos ({pct}%)',
+          autoResetActive: 'Auto-reset ativo',
+          notTodayPill: 'Fora de hoje',
+          prevDayAria: 'Dia anterior',
+          nextDayAria: 'Dia seguinte',
+          returnToday: 'Hoje',
           cancelSelect: 'Concluir',
           deleteSelected: 'Eliminar ({count})',
           delete: 'Eliminar',
@@ -942,7 +1072,7 @@
           restoreScales: 'Repor escalas predefinidas',
           confirmDeleteTitle: 'Remover lembrete?',
           confirmDeleteMsg: 'Isto vai remover "{title}" dos teus lembretes.',
-          otherDaysFooter: '{count} lembrete(s) agendado(s) noutros dias.',
+          otherDaysFooter: '{count} lembrete(s) também agendado(s) noutros dias (todos visíveis para conclusão diária).',
           settingsTitle: 'Definições do Utilizador',
           nameLabel: 'Nome (opcional)',
           namePlaceholder: 'ex.: Alex',
@@ -1020,6 +1150,10 @@
         { id: 's_adherence', key: 'scale_adherence', descKey: 'scale_adherence_desc', mode: 'scale' }
       ];
 
+      function cloneDefaultReminders() {
+        return DEFAULT_REMINDERS.map(it => ({ ...it, days: [...it.days] }));
+      }
+
       function safeRead(key, fallback) {
         try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
       }
@@ -1029,6 +1163,18 @@
 
       function todayISO() {
         const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function parseISODate(iso) {
+        const parts = String(iso || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return new Date();
+        return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+      }
+
+      function shiftISO(iso, deltaDays) {
+        const d = parseISODate(iso);
+        d.setDate(d.getDate() + deltaDays);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
 
@@ -1044,8 +1190,10 @@
         return age >= 0 && age < 130 ? age : null;
       }
 
+      // FLAGGED MIGRATION LOGIC: Kept non-destructively in source, but NOT executed on load
+      // so existing user lists in localStorage are never rewritten on updates/reloads.
       function migrateRemindersIfGrouped(items) {
-        if (!Array.isArray(items)) return DEFAULT_REMINDERS;
+        if (!Array.isArray(items)) return cloneDefaultReminders();
         const hasOldGrouped = items.some(it => it.id === 'r6' && it.key === 'shutdown');
         if (!hasOldGrouped) return items;
         const out = [];
@@ -1070,19 +1218,54 @@
 
       let profile = safeRead(STORAGE_KEYS.profile, { name: '', dob: '' });
 
+      const rawSavedReminders = localStorage.getItem(STORAGE_KEYS.reminders);
+      const hasSavedReminders = rawSavedReminders !== null;
+
       let remindersState = safeRead(STORAGE_KEYS.reminders, {
         date: todayISO(),
         steps: 0,
         stepGoal: 12000,
-        items: DEFAULT_REMINDERS
+        items: cloneDefaultReminders()
       });
-      remindersState.items = migrateRemindersIfGrouped(remindersState.items);
+      if (!Array.isArray(remindersState.items)) {
+        remindersState.items = hasSavedReminders ? [] : cloneDefaultReminders();
+      }
+      if (!hasSavedReminders) {
+        safeWrite(STORAGE_KEYS.reminders, remindersState);
+      }
       if (remindersState.date !== todayISO()) {
         remindersState.date = todayISO();
         remindersState.steps = 0;
-        remindersState.items = (remindersState.items || DEFAULT_REMINDERS).map(it => ({ ...it, done: false }));
+        remindersState.items = remindersState.items.map(it => ({ ...it, done: false }));
         safeWrite(STORAGE_KEYS.reminders, remindersState);
       }
+
+      // Per-date history store inside remindersState (additive, preserves date/steps/items)
+      if (!remindersState.historyByDate || typeof remindersState.historyByDate !== 'object') {
+        remindersState.historyByDate = {};
+      }
+      function ensureHistoryEntry(iso) {
+        if (!remindersState.historyByDate[iso] || typeof remindersState.historyByDate[iso] !== 'object') {
+          remindersState.historyByDate[iso] = { steps: 0, done: {} };
+        }
+        if (!remindersState.historyByDate[iso].done || typeof remindersState.historyByDate[iso].done !== 'object') {
+          remindersState.historyByDate[iso].done = {};
+        }
+        if (typeof remindersState.historyByDate[iso].steps !== 'number') {
+          remindersState.historyByDate[iso].steps = 0;
+        }
+        return remindersState.historyByDate[iso];
+      }
+      const initialTodayEntry = ensureHistoryEntry(todayISO());
+      if (Number(remindersState.steps) > 0 && initialTodayEntry.steps === 0) {
+        initialTodayEntry.steps = Number(remindersState.steps);
+      }
+      remindersState.items.forEach(it => {
+        if (it && it.id && it.done && initialTodayEntry.done[it.id] === undefined) {
+          initialTodayEntry.done[it.id] = true;
+        }
+      });
+      safeWrite(STORAGE_KEYS.reminders, remindersState);
 
       let logsState = safeRead(STORAGE_KEYS.logs, {
         journal: [],
@@ -1092,11 +1275,14 @@
         comforts: {}
       });
 
+      let selectedDateISO = todayISO();
+      let calendarMonthDate = parseISODate(selectedDateISO);
+      let miniCalendarOpen = false;
       let activeSection = 'home';
       let activeTab = 'reminders';
       let activeSubTab = 'journal';
       let lowEnergyOnly = false;
-      let showAllDays = false;
+      let showAllDays = true; // Keep all reminders visible throughout the day for visual completion impact
       let selectRemindersMode = false;
       let selectedReminderIds = new Set();
       let selectScoresMode = false;
@@ -1135,16 +1321,28 @@
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
         document.getElementById('lang-en-btn').classList.toggle('active', lang === 'en');
         document.getElementById('lang-pt-btn').classList.toggle('active', lang === 'pt');
+        document.getElementById('prev-day-btn').setAttribute('aria-label', t('prevDayAria'));
+        document.getElementById('next-day-btn').setAttribute('aria-label', t('nextDayAria'));
         document.getElementById('date-label').textContent = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', {
           weekday: 'short', day: 'numeric', month: 'short'
-        }).format(new Date());
+        }).format(parseISODate(selectedDateISO));
+        const todayBtn = document.getElementById('today-date-btn');
+        if (todayBtn) {
+          const isToday = selectedDateISO === todayISO();
+          todayBtn.style.display = isToday ? 'none' : 'inline-flex';
+          todayBtn.textContent = t('returnToday');
+        }
+        if (miniCalendarOpen) {
+          renderMiniCalendar();
+        }
         const cleanName = (profile.name || '').trim();
         document.getElementById('greeting-label').textContent = cleanName ? t('greeting', { name: cleanName }) : '';
         CATEGORIES.forEach(c => {
           const opt = document.getElementById('rem-cat').querySelector(`option[value="${c}"]`);
           if (opt) opt.textContent = t(`cat_${c}`);
         });
-        document.getElementById('all-days-btn').textContent = showAllDays ? t('todayOnly') : t('showAllDays');
+        document.getElementById('all-days-btn').textContent = showAllDays ? t('showAllDays') : t('todayOnly');
+        document.getElementById('all-days-btn').classList.toggle('active', showAllDays);
         document.getElementById('low-energy-btn').classList.toggle('active', lowEnergyOnly);
         document.getElementById('select-reminders-btn').textContent = selectRemindersMode ? t('cancelSelect') : t('select');
         document.getElementById('select-scores-btn').textContent = selectScoresMode ? t('cancelSelect') : t('select');
@@ -1219,9 +1417,51 @@
         return Number.isFinite(raw) && raw >= 500 ? Math.round(raw) : 12000;
       }
 
+      function getStepsForDate(iso) {
+        if (iso === todayISO() && (!remindersState.historyByDate || !remindersState.historyByDate[iso])) {
+          return Math.max(0, Number(remindersState.steps) || 0);
+        }
+        const entry = ensureHistoryEntry(iso);
+        return Math.max(0, Number(entry.steps) || 0);
+      }
+
+      function setStepsForDate(iso, value) {
+        const clamped = Math.max(0, Number(value) || 0);
+        const entry = ensureHistoryEntry(iso);
+        entry.steps = clamped;
+        if (iso === todayISO()) {
+          remindersState.steps = clamped;
+        }
+      }
+
+      function isReminderDoneForDate(item, iso) {
+        const entry = ensureHistoryEntry(iso);
+        if (Object.prototype.hasOwnProperty.call(entry.done, item.id)) {
+          return Boolean(entry.done[item.id]);
+        }
+        return iso === todayISO() ? Boolean(item.done) : false;
+      }
+
+      function setReminderDoneForDate(item, iso, doneVal) {
+        const entry = ensureHistoryEntry(iso);
+        entry.done[item.id] = Boolean(doneVal);
+        if (iso === todayISO()) {
+          item.done = Boolean(doneVal);
+        }
+      }
+
+      function renderCompletionProgress(visibleItems) {
+        const items = Array.isArray(visibleItems) ? visibleItems : remindersState.items;
+        const total = items.length;
+        const done = items.filter(it => isReminderDoneForDate(it, selectedDateISO)).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        document.getElementById('completion-label').textContent = t('completionSummary', { done, total, pct });
+        document.getElementById('completion-fill').style.width = `${pct}%`;
+      }
+
       function renderSteps() {
         const goal = getStepGoal();
-        const steps = Math.max(0, Number(remindersState.steps) || 0);
+        const steps = getStepsForDate(selectedDateISO);
         const pct = Math.min(100, (steps / goal) * 100);
         const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
         const fmt = goal.toLocaleString(locale);
@@ -1233,36 +1473,41 @@
       function renderReminders() {
         const container = document.getElementById('categories-container');
         container.classList.toggle('select-mode', selectRemindersMode);
-        const todayDow = new Date().getDay();
+        const refDow = parseISODate(selectedDateISO).getDay();
         let otherDaysCount = 0;
+        const visibleAll = [];
         const htmlParts = [];
 
         CATEGORIES.forEach(cat => {
           const items = remindersState.items.filter(it => {
             if (it.category !== cat) return false;
-            const activeToday = Array.isArray(it.days) ? it.days.includes(todayDow) : true;
-            if (!activeToday) { otherDaysCount++; if (!showAllDays) return false; }
+            const activeOnSelectedDay = Array.isArray(it.days) ? it.days.includes(refDow) : true;
+            if (!activeOnSelectedDay) { otherDaysCount++; if (!showAllDays) return false; }
             if (lowEnergyOnly && !it.lowEnergy) return false;
             return true;
           });
+          visibleAll.push(...items);
           if (!items.length) return;
 
           const rows = items.map(it => {
             const checkedSel = selectedReminderIds.has(it.id);
+            const isDone = isReminderDoneForDate(it, selectedDateISO);
             const title = getReminderTitle(it);
             const desc = getReminderDesc(it);
             const daysBadge = (it.days || []).map(d => t(`day_${DAY_KEYS[d]}`)).join(' ');
+            const activeOnSelectedDay = Array.isArray(it.days) ? it.days.includes(refDow) : true;
             return `
               <div class="swipe-shell" data-id="${it.id}">
                 <button class="swipe-action" type="button" data-swipe-delete="${it.id}">${t('delete')}</button>
                 <div class="swipe-content">
-                  <button class="check-btn ${it.done ? 'done' : ''}" type="button" data-toggle-done="${it.id}">${it.done ? '✓' : ''}</button>
+                  <button class="check-btn ${isDone ? 'done' : ''}" type="button" data-toggle-done="${it.id}">${isDone ? '✓' : ''}</button>
                   <div class="row-main">
-                    <div class="row-title ${it.done ? 'done' : ''}">${escapeHtml(title)}</div>
+                    <div class="row-title ${isDone ? 'done' : ''}">${escapeHtml(title)}</div>
                     <div class="row-desc" data-edit-rem="${it.id}">${escapeHtml(desc)}</div>
                     <div class="row-meta">
-                      <span class="pill">${escapeHtml(it.time || '')}</span>
-                      <span class="pill">${escapeHtml(daysBadge)}</span>
+                      <span class="pill static">${escapeHtml(it.time || '')}</span>
+                      <span class="pill static">${escapeHtml(daysBadge)}</span>
+                      ${!activeOnSelectedDay ? `<span class="pill static">${escapeHtml(t('notTodayPill'))}</span>` : ''}
                       <button class="pill ${it.lowEnergy ? 'active' : ''}" type="button" data-toggle-low="${it.id}">${t('lowE')}</button>
                     </div>
                   </div>
@@ -1279,6 +1524,7 @@
         });
 
         container.innerHTML = htmlParts.join('');
+        renderCompletionProgress(visibleAll);
 
         const delBtn = document.getElementById('delete-selected-reminders-btn');
         if (selectRemindersMode && selectedReminderIds.size > 0) {
@@ -1295,7 +1541,8 @@
           btn.onclick = () => {
             const it = remindersState.items.find(x => x.id === btn.dataset.toggleDone);
             if (!it) return;
-            it.done = !it.done;
+            const current = isReminderDoneForDate(it, selectedDateISO);
+            setReminderDoneForDate(it, selectedDateISO, !current);
             safeWrite(STORAGE_KEYS.reminders, remindersState);
             renderReminders();
           };
@@ -1407,9 +1654,9 @@
         const list = document.getElementById('wellness-list');
         list.classList.toggle('select-mode', selectScoresMode);
         const scales = getAllScales();
-        const today = todayISO();
-        const dayScores = logsState.scores[today] || {};
-        const dayComforts = logsState.comforts[today] || {};
+        const activeDay = selectedDateISO;
+        const dayScores = logsState.scores[activeDay] || {};
+        const dayComforts = logsState.comforts[activeDay] || {};
 
         const numericVals = scales.filter(s => s.mode === 'scale').map(s => dayScores[s.id]).filter(v => typeof v === 'number');
         document.getElementById('wellness-avg-badge').textContent = t('avgBadge', {
@@ -1453,8 +1700,8 @@
         list.querySelectorAll('[data-score]').forEach(btn => {
           btn.onclick = () => {
             const [id, val] = btn.dataset.score.split(':');
-            logsState.scores[today] = logsState.scores[today] || {};
-            logsState.scores[today][id] = Number(val);
+            logsState.scores[activeDay] = logsState.scores[activeDay] || {};
+            logsState.scores[activeDay][id] = Number(val);
             safeWrite(STORAGE_KEYS.logs, logsState);
             renderWellness();
           };
@@ -1462,8 +1709,8 @@
         list.querySelectorAll('[data-comfort]').forEach(btn => {
           btn.onclick = () => {
             const [id, mode] = btn.dataset.comfort.split(':');
-            logsState.comforts[today] = logsState.comforts[today] || {};
-            logsState.comforts[today][id] = mode;
+            logsState.comforts[activeDay] = logsState.comforts[activeDay] || {};
+            logsState.comforts[activeDay][id] = mode;
             safeWrite(STORAGE_KEYS.logs, logsState);
             renderWellness();
           };
@@ -1545,18 +1792,125 @@
         applyI18n();
         showToast(t('profileSaved'));
       };
+      function navigateDay(deltaDays) {
+        selectedDateISO = shiftISO(selectedDateISO, deltaDays);
+        calendarMonthDate = parseISODate(selectedDateISO);
+        applyI18n();
+        renderSteps();
+        renderReminders();
+        renderWellness();
+      }
+      function setSelectedDate(iso) {
+        selectedDateISO = iso;
+        calendarMonthDate = parseISODate(iso);
+        setMiniCalendarOpen(false);
+        applyI18n();
+        renderSteps();
+        renderReminders();
+        renderWellness();
+      }
+      function renderMiniCalendar() {
+        const pop = document.getElementById('mini-calendar-popover');
+        if (!pop) return;
+        const year = calendarMonthDate.getFullYear();
+        const month = calendarMonthDate.getMonth();
+        const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
+        const monthTitle = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
+        const firstDow = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+        const todayStr = todayISO();
 
-      const setLang = newLang => {
-        lang = newLang;
+        const dowHtml = DAY_KEYS.map(k => `<div class="mini-cal-dow">${escapeHtml(t(`day_${k}`))}</div>`).join('');
+        const cells = [];
+
+        for (let i = firstDow - 1; i >= 0; i--) {
+          const dayNum = daysInPrevMonth - i;
+          const prevDate = new Date(year, month - 1, dayNum);
+          const iso = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}-${String(prevDate.getDate()).padStart(2, '0')}`;
+          cells.push(`<button type="button" class="mini-cal-day muted" data-cal-iso="${iso}">${dayNum}</button>`);
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const classes = ['mini-cal-day'];
+          if (iso === todayStr) classes.push('today');
+          if (iso === selectedDateISO) classes.push('selected');
+          cells.push(`<button type="button" class="${classes.join(' ')}" data-cal-iso="${iso}">${d}</button>`);
+        }
+        const remainder = cells.length % 7;
+        if (remainder !== 0) {
+          const nextCount = 7 - remainder;
+          for (let n = 1; n <= nextCount; n++) {
+            const nextDate = new Date(year, month + 1, n);
+            const iso = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
+            cells.push(`<button type="button" class="mini-cal-day muted" data-cal-iso="${iso}">${n}</button>`);
+          }
+        }
+
+        pop.innerHTML = `
+          <div class="mini-cal-header">
+            <button id="cal-prev-month" class="date-nav-btn" type="button" aria-label="${escapeHtml(t('prevDayAria'))}">&lt;</button>
+            <span>${escapeHtml(monthTitle)}</span>
+            <button id="cal-next-month" class="date-nav-btn" type="button" aria-label="${escapeHtml(t('nextDayAria'))}">&gt;</button>
+          </div>
+          <div class="mini-cal-grid">${dowHtml}${cells.join('')}</div>
+        `;
+
+        pop.querySelector('#cal-prev-month').onclick = e => {
+          e.stopPropagation();
+          calendarMonthDate = new Date(year, month - 1, 1);
+          renderMiniCalendar();
+        };
+        pop.querySelector('#cal-next-month').onclick = e => {
+          e.stopPropagation();
+          calendarMonthDate = new Date(year, month + 1, 1);
+          renderMiniCalendar();
+        };
+        pop.querySelectorAll('[data-cal-iso]').forEach(btn => {
+          btn.onclick = e => {
+            e.stopPropagation();
+            setSelectedDate(btn.dataset.calIso);
+          };
+        });
+      }
+      function setMiniCalendarOpen(open) {
+        miniCalendarOpen = Boolean(open);
+        const pop = document.getElementById('mini-calendar-popover');
+        const labelBtn = document.getElementById('date-label');
+        if (pop) pop.style.display = miniCalendarOpen ? 'block' : 'none';
+        if (labelBtn) labelBtn.setAttribute('aria-expanded', String(miniCalendarOpen));
+        if (miniCalendarOpen) renderMiniCalendar();
+      }
+
+      document.getElementById('prev-day-btn').onclick = () => navigateDay(-1);
+      document.getElementById('next-day-btn').onclick = () => navigateDay(1);
+      document.getElementById('date-label').onclick = e => {
+        e.stopPropagation();
+        setMiniCalendarOpen(!miniCalendarOpen);
+      };
+      document.addEventListener('click', e => {
+        if (miniCalendarOpen && !e.target.closest('.header-meta')) {
+          setMiniCalendarOpen(false);
+        }
+      });
+      document.getElementById('today-date-btn').onclick = () => setSelectedDate(todayISO());
+
+      document.getElementById('lang-en-btn').onclick = () => {
+        lang = 'en';
         localStorage.setItem(STORAGE_KEYS.lang, lang);
         applyI18n();
-        renderDrawerProfile();
         renderSteps();
         renderReminders();
         renderWellness();
       };
-      document.getElementById('lang-en-btn').onclick = () => setLang('en');
-      document.getElementById('lang-pt-btn').onclick = () => setLang('pt');
+      document.getElementById('lang-pt-btn').onclick = () => {
+        lang = 'pt';
+        localStorage.setItem(STORAGE_KEYS.lang, lang);
+        applyI18n();
+        renderSteps();
+        renderReminders();
+        renderWellness();
+      };
 
       document.getElementById('tab-reminders').onclick = () => setMainTab('reminders');
       document.getElementById('tab-log').onclick = () => setMainTab('log');
@@ -1565,15 +1919,21 @@
 
       document.querySelectorAll('[data-step]').forEach(btn => {
         btn.onclick = () => {
-          remindersState.steps = Math.max(0, (Number(remindersState.steps) || 0) + Number(btn.dataset.step));
+          const nextSteps = getStepsForDate(selectedDateISO) + Number(btn.dataset.step);
+          setStepsForDate(selectedDateISO, nextSteps);
           safeWrite(STORAGE_KEYS.reminders, remindersState);
           renderSteps();
         };
       });
 
       document.getElementById('reset-day-btn').onclick = () => {
-        remindersState.steps = 0;
-        remindersState.items.forEach(it => { it.done = false; });
+        setStepsForDate(selectedDateISO, 0);
+        const entry = ensureHistoryEntry(selectedDateISO);
+        entry.done = {};
+        remindersState.items.forEach(it => {
+          entry.done[it.id] = false;
+          if (selectedDateISO === todayISO()) it.done = false;
+        });
         safeWrite(STORAGE_KEYS.reminders, remindersState);
         renderSteps();
         renderReminders();
@@ -1597,6 +1957,16 @@
       document.getElementById('low-energy-btn').onclick = () => { lowEnergyOnly = !lowEnergyOnly; applyI18n(); renderReminders(); };
       document.getElementById('all-days-btn').onclick = () => { showAllDays = !showAllDays; applyI18n(); renderReminders(); };
 
+      document.getElementById('restore-defaults-btn').onclick = () => {
+        remindersState.items = cloneDefaultReminders();
+        selectedReminderIds.clear();
+        selectRemindersMode = false;
+        safeWrite(STORAGE_KEYS.reminders, remindersState);
+        applyI18n();
+        renderReminders();
+        showToast(t('defaultsRestored'));
+      };
+
       document.getElementById('select-reminders-btn').onclick = () => {
         selectRemindersMode = !selectRemindersMode;
         if (!selectRemindersMode) selectedReminderIds.clear();
@@ -1614,7 +1984,10 @@
       document.getElementById('rem-save-btn').onclick = () => {
         const title = document.getElementById('rem-title').value.trim();
         if (!title) return;
-        const desc = document.getElementById('rem-desc').value.trim(), category = document.getElementById('rem-cat').value, time = document.getElementById('rem-time').value, lowEnergy = document.getElementById('rem-low-energy').checked;
+        const desc = document.getElementById('rem-desc').value.trim();
+        const category = document.getElementById('rem-cat').value;
+        const time = document.getElementById('rem-time').value;
+        const lowEnergy = document.getElementById('rem-low-energy').checked;
         if (editingReminderId) {
           const it = remindersState.items.find(x => x.id === editingReminderId);
           if (it) { it.customTitle = title; it.customDesc = desc; it.category = category; it.time = time; it.lowEnergy = lowEnergy; it.days = [...draftDays]; }
@@ -1626,7 +1999,10 @@
         renderReminders();
       };
 
-      document.getElementById('confirm-cancel-btn').onclick = () => { pendingDeleteReminderId = null; document.getElementById('confirm-modal').classList.remove('open'); };
+      document.getElementById('confirm-cancel-btn').onclick = () => {
+        pendingDeleteReminderId = null;
+        document.getElementById('confirm-modal').classList.remove('open');
+      };
       document.getElementById('confirm-ok-btn').onclick = () => {
         if (pendingDeleteReminderId) {
           remindersState.items = remindersState.items.filter(x => x.id !== pendingDeleteReminderId);
