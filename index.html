@@ -1233,10 +1233,28 @@
       if (!hasSavedReminders) {
         safeWrite(STORAGE_KEYS.reminders, remindersState);
       }
-      if (remindersState.date !== todayISO()) {
+      // Keep user's reminder list untouched on updates; only reset today's transient flags if date rolled over
+      if (remindersState.date && remindersState.date !== todayISO()) {
+        const prevDate = remindersState.date;
+        remindersState.historyByDate = remindersState.historyByDate && typeof remindersState.historyByDate === 'object'
+          ? remindersState.historyByDate
+          : {};
+        if (!remindersState.historyByDate[prevDate]) {
+          const prevDoneMap = {};
+          remindersState.items.forEach(it => {
+            if (it && it.id && it.done) prevDoneMap[it.id] = true;
+          });
+          remindersState.historyByDate[prevDate] = {
+            steps: Math.max(0, Number(remindersState.steps) || 0),
+            done: prevDoneMap
+          };
+        }
         remindersState.date = todayISO();
         remindersState.steps = 0;
         remindersState.items = remindersState.items.map(it => ({ ...it, done: false }));
+        safeWrite(STORAGE_KEYS.reminders, remindersState);
+      } else if (!remindersState.date) {
+        remindersState.date = todayISO();
         safeWrite(STORAGE_KEYS.reminders, remindersState);
       }
 
@@ -1265,6 +1283,15 @@
           initialTodayEntry.done[it.id] = true;
         }
       });
+      // Sync top-level today's done/steps from history if present so reloads & updates stay consistent
+      if (remindersState.date === todayISO()) {
+        remindersState.steps = Number(initialTodayEntry.steps) || 0;
+        remindersState.items.forEach(it => {
+          if (it && it.id && Object.prototype.hasOwnProperty.call(initialTodayEntry.done, it.id)) {
+            it.done = Boolean(initialTodayEntry.done[it.id]);
+          }
+        });
+      }
       safeWrite(STORAGE_KEYS.reminders, remindersState);
 
       let logsState = safeRead(STORAGE_KEYS.logs, {
