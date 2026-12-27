@@ -336,7 +336,23 @@
       <div id="primary-tab-track" class="tab-track">
         <!-- Reminders View -->
         <main id="reminders-view" class="tab-pane">
-          <div class="mb-3.5 flex justify-end">
+          <div class="mb-3.5 flex items-center justify-end gap-2">
+            <button
+              id="select-reminders-btn"
+              type="button"
+              onclick="toggleReminderSelectMode()"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#221a33] border border-purple-200/80 dark:border-purple-800/80 text-purple-950 dark:text-purple-100 hover:border-violet-400 transition"
+            >
+              Select
+            </button>
+            <button
+              id="delete-selected-reminders-btn"
+              type="button"
+              onclick="deleteSelectedReminders()"
+              class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition"
+            >
+              Delete (0)
+            </button>
             <button
               type="button"
               onclick="openAddModal()"
@@ -414,6 +430,22 @@
                       class="px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-400 hover:bg-violet-500 text-purple-950 dark:bg-purple-500 dark:hover:bg-purple-400 dark:text-white transition"
                     >
                       + Add Well-Being Score
+                    </button>
+                    <button
+                      id="select-scores-btn"
+                      type="button"
+                      onclick="toggleScoreSelectMode()"
+                      class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-[#181226] border border-purple-200/80 dark:border-purple-800/80 text-purple-950 dark:text-purple-100 hover:border-violet-400 transition"
+                    >
+                      Select
+                    </button>
+                    <button
+                      id="delete-selected-scores-btn"
+                      type="button"
+                      onclick="deleteSelectedScores()"
+                      class="hidden px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition"
+                    >
+                      Delete (0)
                     </button>
                   </div>
                 </div>
@@ -786,6 +818,10 @@
     let activeDrag = null;
     let toastTimer = null;
     let formSelectedDays = [...ALL_DAYS];
+    let reminderSelectMode = false;
+    let selectedReminderIds = new Set();
+    let scoreSelectMode = false;
+    let selectedScoreKeys = new Set();
 
     function persistLogsState() {
       try {
@@ -873,6 +909,102 @@
       persistLogsState();
       renderLikertPanel();
       showToast('Default scales restored');
+    }
+
+    function toggleReminderSelectMode() {
+      reminderSelectMode = !reminderSelectMode;
+      if (!reminderSelectMode) selectedReminderIds.clear();
+      closeOpenSwipe();
+      renderCategories();
+      updateBulkDeleteButtons();
+    }
+
+    function toggleReminderSelection(id) {
+      if (selectedReminderIds.has(id)) selectedReminderIds.delete(id);
+      else selectedReminderIds.add(id);
+      renderCategories();
+      updateBulkDeleteButtons();
+    }
+
+    function deleteSelectedReminders() {
+      if (selectedReminderIds.size === 0) return;
+      const count = selectedReminderIds.size;
+      state.items = state.items.filter(item => !selectedReminderIds.has(item.id));
+      selectedReminderIds.clear();
+      reminderSelectMode = false;
+      persistState();
+      renderAll();
+      showToast(`Deleted ${count} ${count === 1 ? 'reminder' : 'reminders'}`);
+    }
+
+    function toggleScoreSelectMode() {
+      scoreSelectMode = !scoreSelectMode;
+      if (!scoreSelectMode) selectedScoreKeys.clear();
+      renderLikertPanel();
+      updateBulkDeleteButtons();
+    }
+
+    function toggleScoreSelection(key) {
+      if (selectedScoreKeys.has(key)) selectedScoreKeys.delete(key);
+      else selectedScoreKeys.add(key);
+      renderLikertPanel();
+      updateBulkDeleteButtons();
+    }
+
+    function deleteSelectedScores() {
+      if (selectedScoreKeys.size === 0) return;
+      const keysToDelete = Array.from(selectedScoreKeys);
+      const count = keysToDelete.length;
+
+      keysToDelete.forEach(metricKey => {
+        const isDefault = LIKERT_METRICS.some(m => m.key === metricKey);
+        if (isDefault) {
+          if (!Array.isArray(logsState.hiddenDefaultMetrics)) {
+            logsState.hiddenDefaultMetrics = [];
+          }
+          if (!logsState.hiddenDefaultMetrics.includes(metricKey)) {
+            logsState.hiddenDefaultMetrics.push(metricKey);
+          }
+        } else {
+          logsState.customMetrics = (logsState.customMetrics || []).filter(m => m.key !== metricKey);
+        }
+        Object.keys(logsState.days || {}).forEach(dateKey => {
+          const day = logsState.days[dateKey];
+          if (day && day.scores && Object.prototype.hasOwnProperty.call(day.scores, metricKey)) {
+            delete day.scores[metricKey];
+          }
+        });
+      });
+
+      selectedScoreKeys.clear();
+      scoreSelectMode = false;
+      persistLogsState();
+      renderLikertPanel();
+      showToast(`Removed ${count} ${count === 1 ? 'score' : 'scores'}`);
+    }
+
+    function updateBulkDeleteButtons() {
+      const remBtn = document.getElementById('select-reminders-btn');
+      const remDelBtn = document.getElementById('delete-selected-reminders-btn');
+      if (remBtn) {
+        remBtn.textContent = reminderSelectMode ? 'Cancel' : 'Select';
+      }
+      if (remDelBtn) {
+        const n = selectedReminderIds.size;
+        remDelBtn.textContent = `Delete (${n})`;
+        remDelBtn.classList.toggle('hidden', !(reminderSelectMode && n > 0));
+      }
+
+      const scoreBtn = document.getElementById('select-scores-btn');
+      const scoreDelBtn = document.getElementById('delete-selected-scores-btn');
+      if (scoreBtn) {
+        scoreBtn.textContent = scoreSelectMode ? 'Cancel' : 'Select';
+      }
+      if (scoreDelBtn) {
+        const n = selectedScoreKeys.size;
+        scoreDelBtn.textContent = `Delete (${n})`;
+        scoreDelBtn.classList.toggle('hidden', !(scoreSelectMode && n > 0));
+      }
     }
 
     function getTodayLog() {
@@ -1034,19 +1166,40 @@
           : (current ? LIKERT_LABELS[current] : 'Not rated');
 
         const deleteBtn = `<button type="button" onclick="deleteCustomLikertMetric('${escapeAttr(metric.key)}')" class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">Remove</button>`;
+        const isSelected = selectedScoreKeys.has(metric.key);
+        const selectCheckbox = scoreSelectMode
+          ? `
+            <button
+              type="button"
+              onclick="toggleScoreSelection('${escapeAttr(metric.key)}')"
+              aria-pressed="${isSelected ? 'true' : 'false'}"
+              aria-label="Select ${escapeAttr(metric.label)}"
+              class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
+                isSelected
+                  ? 'bg-rose-600 border-rose-600 text-white'
+                  : 'border-purple-300 dark:border-purple-700 bg-white dark:bg-[#181226]'
+              }"
+            >
+              ${isSelected ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+            </button>
+          `
+          : '';
 
         return `
-          <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border border-purple-200/75 dark:border-purple-900/80 space-y-2.5">
+          <div class="bg-white dark:bg-[#221a33] rounded-2xl p-4 shadow-sm border ${isSelected ? 'border-rose-400 dark:border-rose-500' : 'border-purple-200/75 dark:border-purple-900/80'} space-y-2.5">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="text-sm font-bold text-slate-900 dark:text-purple-50">${escapeHtml(metric.label)}</p>
-                <p class="text-xs text-purple-900/60 dark:text-purple-200/65">${escapeHtml(metric.hint)}</p>
+              <div class="flex items-start gap-2.5">
+                ${selectCheckbox}
+                <div>
+                  <p class="text-sm font-bold text-slate-900 dark:text-purple-50">${escapeHtml(metric.label)}</p>
+                  <p class="text-xs text-purple-900/60 dark:text-purple-200/65">${escapeHtml(metric.hint)}</p>
+                </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-[11px] font-bold text-purple-800 dark:text-violet-300">
                   ${statusText}
                 </span>
-                ${deleteBtn}
+                ${scoreSelectMode ? '' : deleteBtn}
               </div>
             </div>
             <div class="grid ${isComfort ? 'grid-cols-3' : 'grid-cols-5'} gap-1.5">
@@ -1061,6 +1214,7 @@
         const hasHiddenDefaults = Array.isArray(logsState.hiddenDefaultMetrics) && logsState.hiddenDefaultMetrics.length > 0;
         restoreWrap.classList.toggle('hidden', !hasHiddenDefaults);
       }
+      updateBulkDeleteButtons();
     }
 
     let primaryCollapseTimer = null;
@@ -1328,6 +1482,38 @@
         const rowsHtml = catItems.map(item => {
           const safeId = escapeAttr(item.id);
           const isLowE = isItemLowEnergy(item);
+          const isSelected = selectedReminderIds.has(item.id);
+          const checkButton = `
+              <button
+                type="button"
+                class="check-btn mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
+                  item.checked
+                    ? 'bg-violet-500 dark:bg-purple-500 border-violet-500 dark:border-purple-500 text-white'
+                    : 'border-violet-300 dark:border-purple-700'
+                }"
+                onclick="toggleChecked('${safeId}')"
+                aria-label="Toggle ${escapeAttr(item.title)}"
+              >
+                ${item.checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+              </button>
+            `;
+          const selectControl = reminderSelectMode
+            ? `
+              <button
+                type="button"
+                class="select-box-btn mt-0.5 w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
+                  isSelected
+                    ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
+                    : 'border-rose-400 dark:border-rose-500 bg-rose-50/80 dark:bg-rose-950/35 text-rose-600'
+                }"
+                onclick="event.stopPropagation(); toggleReminderSelection('${safeId}')"
+                aria-pressed="${isSelected ? 'true' : 'false'}"
+                aria-label="Select ${escapeAttr(item.title)}"
+              >
+                ${isSelected ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+              </button>
+            `
+            : '';
           const lowEPillClass = isLowE
             ? 'bg-violet-500 dark:bg-purple-500 text-white border border-violet-500 dark:border-purple-500 shadow-xs'
             : (state.lowEnergyPickMode
@@ -1350,18 +1536,7 @@
 
               <div class="swipe-content bg-white dark:bg-[#221a33] px-3.5 py-3">
                 <div class="flex items-start gap-2.5">
-                  <button
-                    type="button"
-                    class="check-btn mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                      item.checked
-                        ? 'bg-violet-500 dark:bg-purple-500 border-violet-500 dark:border-purple-500 text-white'
-                        : 'border-violet-300 dark:border-purple-700'
-                    }"
-                    onclick="toggleChecked('${safeId}')"
-                    aria-label="Toggle ${escapeAttr(item.title)}"
-                  >
-                    ${item.checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
-                  </button>
+                  ${checkButton}
 
                   <div class="flex-1 min-w-0">
                     <div class="flex items-start justify-between gap-2">
@@ -1400,15 +1575,18 @@
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    class="drag-handle px-1.5 py-1 text-purple-900/45 hover:text-purple-950 dark:text-purple-300/50 dark:hover:text-purple-100 text-sm font-bold leading-none shrink-0"
-                    data-id="${safeId}"
-                    data-category="${escapeAttr(category)}"
-                    aria-label="Reorder ${escapeAttr(item.title)}"
-                  >
-                    ⋮⋮
-                  </button>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${selectControl}
+                    <button
+                      type="button"
+                      class="drag-handle px-1.5 py-1 text-purple-900/45 hover:text-purple-950 dark:text-purple-300/50 dark:hover:text-purple-100 text-sm font-bold leading-none shrink-0"
+                      data-id="${safeId}"
+                      data-category="${escapeAttr(category)}"
+                      aria-label="Reorder ${escapeAttr(item.title)}"
+                    >
+                      ⋮⋮
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1438,6 +1616,7 @@
 
       bindSwipeGestures();
       bindDragReorder();
+      updateBulkDeleteButtons();
     }
 
     function bindSwipeGestures() {
