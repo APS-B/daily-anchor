@@ -740,6 +740,13 @@
                     </div>
                     <button id="save-journal-btn" class="btn primary" type="button" data-i18n="saveEntry">Save Entry</button>
                   </div>
+                  <div class="toolbar-row">
+                    <span></span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button id="select-journal-btn" class="btn" type="button" data-i18n="select">Select</button>
+                      <button id="delete-selected-journal-btn" class="btn danger" type="button" style="display:none;"></button>
+                    </div>
+                  </div>
                   <div id="journal-list"></div>
                 </div>
 
@@ -955,8 +962,8 @@
           restoreScales: 'Restore default scales',
           confirmDeleteTitle: 'Remove reminder?',
           confirmDeleteMsg: 'This will remove "{title}" from your reminders.',
-          otherDaysFooter: '{count} reminder(s) also scheduled on other days (all visible for daily completion).',
-          settingsTitle: 'User Settings',
+          confirmDeleteJournalTitle: 'Remove journal entry?',
+          confirmDeleteJournalMsg: 'This will remove this journal entry permanently.',
           nameLabel: 'Name (optional)',
           namePlaceholder: 'e.g., Alex',
           dobLabel: 'Date of birth (optional)',
@@ -1072,8 +1079,8 @@
           restoreScales: 'Repor escalas predefinidas',
           confirmDeleteTitle: 'Remover lembrete?',
           confirmDeleteMsg: 'Isto vai remover "{title}" dos teus lembretes.',
-          otherDaysFooter: '{count} lembrete(s) também agendado(s) noutros dias (todos visíveis para conclusão diária).',
-          settingsTitle: 'Definições do Utilizador',
+          confirmDeleteJournalTitle: 'Remover nota do diário?',
+          confirmDeleteJournalMsg: 'Isto vai remover esta nota do diário permanentemente.',
           nameLabel: 'Nome (opcional)',
           namePlaceholder: 'ex.: Alex',
           dobLabel: 'Data de nascimento (opcional)',
@@ -1312,10 +1319,13 @@
       let showAllDays = true; // Keep all reminders visible throughout the day for visual completion impact
       let selectRemindersMode = false;
       let selectedReminderIds = new Set();
+      let selectJournalMode = false;
+      let selectedJournalIds = new Set();
       let selectScoresMode = false;
       let selectedScoreIds = new Set();
       let editingReminderId = null;
       let pendingDeleteReminderId = null;
+      let pendingDeleteJournalId = null;
       let draftDays = [0,1,2,3,4,5,6];
 
       function t(key, vars = {}) {
@@ -1372,6 +1382,7 @@
         document.getElementById('all-days-btn').classList.toggle('active', showAllDays);
         document.getElementById('low-energy-btn').classList.toggle('active', lowEnergyOnly);
         document.getElementById('select-reminders-btn').textContent = selectRemindersMode ? t('cancelSelect') : t('select');
+        document.getElementById('select-journal-btn').textContent = selectJournalMode ? t('cancelSelect') : t('select');
         document.getElementById('select-scores-btn').textContent = selectScoresMode ? t('cancelSelect') : t('select');
       }
 
@@ -1655,9 +1666,68 @@
       }
 
       function renderJournal() {
-        document.getElementById('journal-list').innerHTML = (logsState.journal || []).map(e =>
-          `<div class="journal-item"><div class="journal-time">${escapeHtml(e.time)}</div><div>${escapeHtml(e.text)}</div></div>`
-        ).join('');
+        const list = document.getElementById('journal-list');
+        list.classList.toggle('select-mode', selectJournalMode);
+        const entries = logsState.journal || [];
+        list.innerHTML = entries.map(e => {
+          const checkedSel = selectedJournalIds.has(e.id);
+          return `
+            <div class="swipe-shell" data-journal-id="${e.id}">
+              <button class="swipe-action" type="button" data-swipe-delete-journal="${e.id}">${t('delete')}</button>
+              <div class="swipe-content">
+                <div class="row-main">
+                  <div class="journal-time">${escapeHtml(e.time)}</div>
+                  <div>${escapeHtml(e.text)}</div>
+                </div>
+                <div class="row-right">
+                  <button class="select-square ${checkedSel ? 'checked' : ''}" type="button" data-select-journal="${e.id}">${checkedSel ? '✓' : ''}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const delBtn = document.getElementById('delete-selected-journal-btn');
+        if (selectJournalMode && selectedJournalIds.size > 0) {
+          delBtn.style.display = '';
+          delBtn.textContent = t('deleteSelected', { count: selectedJournalIds.size });
+        } else {
+          delBtn.style.display = 'none';
+        }
+
+        list.querySelectorAll('[data-select-journal]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.selectJournal;
+            if (selectedJournalIds.has(id)) selectedJournalIds.delete(id);
+            else selectedJournalIds.add(id);
+            renderJournal();
+          };
+        });
+        list.querySelectorAll('[data-swipe-delete-journal]').forEach(btn => {
+          btn.onclick = () => openConfirmDeleteJournal(btn.dataset.swipeDeleteJournal);
+        });
+        list.querySelectorAll('.swipe-shell[data-journal-id]').forEach(shell => {
+          const content = shell.querySelector('.swipe-content');
+          let startX = 0, startY = 0, swiping = false;
+          content.addEventListener('touchstart', e => {
+            startX = e.touches[0].clientX; startY = e.touches[0].clientY; swiping = false;
+          }, { passive: true });
+          content.addEventListener('touchmove', e => {
+            const dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+            if (!swiping && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) swiping = true;
+            if (swiping) {
+              const clamped = Math.max(-92, Math.min(0, shell.classList.contains('open') ? dx - 92 : dx));
+              content.style.transition = 'none';
+              content.style.transform = `translateX(${clamped}px)`;
+            }
+          }, { passive: true });
+          content.addEventListener('touchend', e => {
+            if (!swiping) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            content.style.transition = ''; content.style.transform = '';
+            if (dx < -45) shell.classList.add('open'); else shell.classList.remove('open');
+          });
+        });
       }
 
       function getAllScales() {
@@ -1671,7 +1741,7 @@
         const customs = (logsState.customScales || []).map(s => ({
           id: s.id,
           label: s.label,
-          desc: s.mode === 'comfort' ? t('comfortLegend') : t('scale_custom_desc'),
+          desc: t('scale_custom_desc'),
           mode: s.mode || 'scale'
         }));
         return [...defs, ...customs];
@@ -1679,30 +1749,45 @@
 
       function renderWellness() {
         const list = document.getElementById('wellness-list');
+        if (!list) return;
         list.classList.toggle('select-mode', selectScoresMode);
         const scales = getAllScales();
         const activeDay = selectedDateISO;
+        logsState.scores = logsState.scores || {};
+        logsState.comforts = logsState.comforts || {};
         const dayScores = logsState.scores[activeDay] || {};
         const dayComforts = logsState.comforts[activeDay] || {};
 
         const numericVals = scales.filter(s => s.mode === 'scale').map(s => dayScores[s.id]).filter(v => typeof v === 'number');
-        document.getElementById('wellness-avg-badge').textContent = t('avgBadge', {
-          avg: numericVals.length ? (numericVals.reduce((a, b) => a + b, 0) / numericVals.length).toFixed(1) : '–'
-        });
+        const avgBadge = document.getElementById('wellness-avg-badge');
+        if (avgBadge) {
+          if (numericVals.length) {
+            const avg = (numericVals.reduce((a, b) => a + b, 0) / numericVals.length).toFixed(1);
+            avgBadge.textContent = t('avgBadge', { avg });
+          } else {
+            avgBadge.textContent = t('avgBadge', { avg: '–' });
+          }
+        }
 
         list.innerHTML = scales.map(sc => {
           const checked = selectedScoreIds.has(sc.id);
-          const body = sc.mode === 'comfort'
-            ? `<div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">${
-                [
-                  { k: 'calm', l: t('comfortCalm'), c: 'var(--calm)' },
-                  { k: 'tight', l: t('comfortTight'), c: 'var(--tight)' },
-                  { k: 'sharp', l: t('comfortSharp'), c: 'var(--sharp)' }
-                ].map(o => `<button class="pill ${dayComforts[sc.id] === o.k ? 'active' : ''}" style="border-color:${o.c}" type="button" data-comfort="${sc.id}:${o.k}">${o.l}</button>`).join('')
-              }</div>`
-            : `<div class="score-pills">${
-                [1,2,3,4,5].map(n => `<button class="score-pill ${dayScores[sc.id] === n ? 'active' : ''}" type="button" data-score="${sc.id}:${n}">${n}</button>`).join('')
-              }</div>`;
+          let body = '';
+          if (sc.mode === 'comfort') {
+            const cur = dayComforts[sc.id] || '';
+            const opts = [
+              { k: 'calm', label: t('comfortCalm'), color: 'var(--calm)' },
+              { k: 'tight', label: t('comfortTight'), color: 'var(--tight)' },
+              { k: 'sharp', label: t('comfortSharp'), color: 'var(--sharp)' }
+            ];
+            body = `<div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">${
+              opts.map(o => `<button class="pill ${cur === o.k ? 'active' : ''}" style="border-color:${o.color}" type="button" data-comfort="${sc.id}:${o.k}">${o.label}</button>`).join('')
+            }</div>`;
+          } else {
+            const cur = dayScores[sc.id];
+            body = `<div class="score-pills">${
+              [1,2,3,4,5].map(n => `<button class="score-pill ${cur === n ? 'active' : ''}" type="button" data-score="${sc.id}:${n}">${n}</button>`).join('')
+            }</div>`;
+          }
 
           return `
             <div class="score-card">
@@ -1710,19 +1795,25 @@
                 <strong>${escapeHtml(sc.label)}</strong>
                 <button class="select-square ${checked ? 'checked' : ''}" type="button" data-select-score="${sc.id}">${checked ? '✓' : ''}</button>
               </div>
-              <div class="score-desc">${escapeHtml(sc.desc)}</div>
+              ${sc.desc ? `<div class="score-desc">${escapeHtml(sc.desc)}</div>` : ''}
               ${body}
             </div>
           `;
         }).join('');
 
         const delBtn = document.getElementById('delete-selected-scores-btn');
-        if (selectScoresMode && selectedScoreIds.size > 0) {
-          delBtn.style.display = '';
-          delBtn.textContent = t('deleteSelected', { count: selectedScoreIds.size });
-        } else delBtn.style.display = 'none';
+        if (delBtn) {
+          if (selectScoresMode && selectedScoreIds.size > 0) {
+            delBtn.style.display = '';
+            delBtn.textContent = t('deleteSelected', { count: selectedScoreIds.size });
+          } else {
+            delBtn.style.display = 'none';
+          }
+        }
 
-        document.getElementById('restore-scales-wrap').style.display = (logsState.hiddenDefaults || []).length > 0 ? '' : 'none';
+        const anyHidden = (logsState.hiddenDefaults || []).length > 0;
+        const restoreWrap = document.getElementById('restore-scales-wrap');
+        if (restoreWrap) restoreWrap.style.display = anyHidden ? '' : 'none';
 
         list.querySelectorAll('[data-score]').forEach(btn => {
           btn.onclick = () => {
@@ -1794,8 +1885,22 @@
       function openConfirmDelete(id) {
         const it = remindersState.items.find(x => x.id === id);
         if (!it) return;
+        pendingDeleteJournalId = null;
         pendingDeleteReminderId = id;
+        const titleEl = document.querySelector('#confirm-modal h3');
+        if (titleEl) titleEl.textContent = t('confirmDeleteTitle');
         document.getElementById('confirm-delete-msg').textContent = t('confirmDeleteMsg', { title: getReminderTitle(it) });
+        document.getElementById('confirm-modal').classList.add('open');
+      }
+
+      function openConfirmDeleteJournal(id) {
+        const entry = (logsState.journal || []).find(x => x.id === id);
+        if (!entry) return;
+        pendingDeleteReminderId = null;
+        pendingDeleteJournalId = id;
+        const titleEl = document.querySelector('#confirm-modal h3');
+        if (titleEl) titleEl.textContent = t('confirmDeleteJournalTitle');
+        document.getElementById('confirm-delete-msg').textContent = t('confirmDeleteJournalMsg');
         document.getElementById('confirm-modal').classList.add('open');
       }
 
@@ -2028,6 +2133,7 @@
 
       document.getElementById('confirm-cancel-btn').onclick = () => {
         pendingDeleteReminderId = null;
+        pendingDeleteJournalId = null;
         document.getElementById('confirm-modal').classList.remove('open');
       };
       document.getElementById('confirm-ok-btn').onclick = () => {
@@ -2037,16 +2143,51 @@
           safeWrite(STORAGE_KEYS.reminders, remindersState);
           pendingDeleteReminderId = null;
           renderReminders();
+        } else if (pendingDeleteJournalId) {
+          logsState.journal = (logsState.journal || []).filter(x => x.id !== pendingDeleteJournalId);
+          selectedJournalIds.delete(pendingDeleteJournalId);
+          safeWrite(STORAGE_KEYS.logs, logsState);
+          pendingDeleteJournalId = null;
+          renderJournal();
         }
         document.getElementById('confirm-modal').classList.remove('open');
       };
 
+      document.getElementById('select-journal-btn').onclick = () => {
+        selectJournalMode = !selectJournalMode;
+        if (!selectJournalMode) selectedJournalIds.clear();
+        applyI18n();
+        renderJournal();
+      };
       document.getElementById('save-journal-btn').onclick = () => {
-        const ta = document.getElementById('journal-input'), text = ta.value.trim();
+        const input = document.getElementById('journal-input');
+        const text = (input ? input.value : '').trim();
         if (!text) return;
-        logsState.journal = [{ id: 'j_' + Date.now(), time: new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()), text }, ...(logsState.journal || [])];
+        const now = new Date();
+        const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
+        const timeStr = new Intl.DateTimeFormat(locale, {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        }).format(now);
+        logsState.journal = Array.isArray(logsState.journal) ? logsState.journal : [];
+        logsState.journal.unshift({
+          id: 'j_' + Date.now(),
+          date: selectedDateISO,
+          time: timeStr,
+          text
+        });
         safeWrite(STORAGE_KEYS.logs, logsState);
-        ta.value = '';
+        input.value = '';
+        renderJournal();
+      };
+      document.getElementById('delete-selected-journal-btn').onclick = () => {
+        logsState.journal = (logsState.journal || []).filter(e => !selectedJournalIds.has(e.id));
+        selectedJournalIds.clear();
+        selectJournalMode = false;
+        safeWrite(STORAGE_KEYS.logs, logsState);
+        applyI18n();
         renderJournal();
       };
 
